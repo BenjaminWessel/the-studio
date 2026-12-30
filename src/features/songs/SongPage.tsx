@@ -1,0 +1,80 @@
+import { useEffect } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { songTitle } from '../../components/format'
+import { NextStep } from '../../components/NextStep'
+import { attempt } from '../../components/notices'
+import { SaveStatus } from '../../components/SaveStatus'
+import { useDraft, useSections, useSnapshots, useSong } from '../../data/hooks'
+import { markOpened, untrashSong, updateSong } from '../../data/songs'
+import type { Song } from '../../data/types'
+import { SongDetailsPanel } from './SongDetailsPanel'
+import { SectionList } from './SectionList'
+import { VersionsPanel } from './VersionsPanel'
+
+export function SongPage() {
+  const { id = '' } = useParams()
+  const song = useSong(id)
+  useEffect(() => void markOpened(id), [id])
+
+  if (song === undefined) return null
+  if (song === null) {
+    return (
+      <>
+        <h1 className="text-4xl">This song isn’t in this browser</h1>
+        <p className="mt-3 max-w-xl text-dust">Songs stay in the browser where you made them. If you made it somewhere else, bring it over with a backup.</p>
+        <Link to="/songs" className="btn btn-main mt-6">Go to My Songs</Link>
+      </>
+    )
+  }
+  if (song.deletedAt !== null) {
+    return (
+      <>
+        <h1 className="text-4xl">“{songTitle(song)}” is in the trash</h1>
+        <button
+          type="button" className="btn btn-main mt-6"
+          onClick={() => void attempt('Bringing the song back', () => untrashSong(song.id))}
+        >
+          Bring it back
+        </button>
+      </>
+    )
+  }
+  return <OpenSong key={song.id} song={song} />
+}
+
+function OpenSong({ song }: { song: Song }) {
+  const title = useDraft(`song:${song.id}:title`, song.title, (v) => updateSong(song.id, { title: v }))
+  const sections = useSections(song.id)
+  const versions = useSnapshots(song.id)
+  const hasLyrics = sections?.some((s) => s.lyrics.trim())
+
+  return (
+    <>
+      <div className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-room py-3">
+        <Link to="/songs" className="link">My Songs</Link>
+        <SaveStatus />
+      </div>
+      <input
+        aria-label="Song title" placeholder="Untitled song"
+        className="field field-bare mt-2 -ml-3 font-display text-4xl font-semibold sm:text-5xl"
+        value={title.value} onChange={(e) => title.onChange(e.target.value)} onBlur={title.onBlur}
+      />
+      {sections && versions && (
+        <div className="mt-4 max-w-3xl">
+          <NextStep>
+            {!hasLyrics ? 'pick any part below and write one line. You don’t have to start at the beginning.'
+              : versions.length === 0 ? 'before you change anything big, save a version. You can always come back to it.'
+              : 'sing it through out loud and mark any line you trip over.'}
+          </NextStep>
+        </div>
+      )}
+      <div className="mt-8 grid items-start gap-10 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <SectionList songId={song.id} sections={sections ?? []} />
+        <div className="grid gap-8 md:grid-cols-2 xl:grid-cols-1">
+          <SongDetailsPanel song={song} />
+          <VersionsPanel songId={song.id} versions={versions ?? []} />
+        </div>
+      </div>
+    </>
+  )
+}

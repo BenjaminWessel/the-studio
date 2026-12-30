@@ -1,0 +1,47 @@
+import { db } from './db'
+import { listSections, updateSong } from './songs'
+import type { Snapshot } from './types'
+
+export async function listSnapshots(songId: string): Promise<Snapshot[]> {
+  const all = await db.snapshots.where({ songId }).toArray()
+  return all.sort((a, b) => b.createdAt - a.createdAt)
+}
+
+export async function takeSnapshot(
+  songId: string, name: string, kind: Snapshot['kind'] = 'named',
+): Promise<Snapshot> {
+  return db.transaction('rw', db.songs, db.sections, db.snapshots, async () => {
+    const song = await db.songs.get(songId)
+    if (!song) throw new Error('That song no longer exists.')
+    const snapshot: Snapshot = {
+      id: crypto.randomUUID(), songId, name: name.trim() || 'Untitled version', kind,
+      createdAt: Date.now(), song, sections: await listSections(songId),
+    }
+    await db.snapshots.add(snapshot)
+    await updateSong(songId, {})
+    return snapshot
+  })
+}
+
+/**
+ * Puts a song back to how it was in a snapshot. The current state is saved as its
+ * own snapshot first, in the same transaction, so nothing newer can be lost.
+ */
+export async function restoreSnapshot(id: string): Promise<Snapshot> {
+  return db.transaction('rw', db.songs, db.sections, db.snapshots, async () => {
+    const target = await db.snapshots.get(id)
+    if (!target) throw new Error('That version no longer exists.')
+    const safety = await takeSnapshot(target.songId, `Before restoring “${target.name}”`, 'safety')
+
+    const { title, status, key, bpm, timeSignature, tuningId, capo, notes } = target.song
+    await updateSong(target.songId, { title, status, key, bpm, timeSignature, tuningId, capo, notes })
+
+    const now = Date.now()
+    const kept = new Set(target.sections.map((s) => s.id))
+    for (const s of safety.sections) {
+      if (!kept.has(s.id)) await db.sections.update(s.id, { deletedAt: now })
+    }
+    await db.sections.bulkPut(target.sections.map((s) => ({ ...s, deletedAt: null, updatedAt: now })))
+    return safety
+  })
+}
