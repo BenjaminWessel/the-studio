@@ -23,7 +23,7 @@ wav.writeUInt32LE(rate * seconds * 2, 40)
 for (let i = 0; i < rate * seconds; i++) wav.writeInt16LE(Math.round(Math.sin((2 * Math.PI * 440 * i) / rate) * 16384), 44 + i * 2)
 writeFileSync(tone, wav)
 
-// Runs against the real production build. PLAYWRIGHT_CHANNEL can point at an installed Chrome.
+// Runs against the real production build, in the full browser. The cut-down headless one has no audio input.
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
@@ -32,7 +32,7 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:4321',
     browserName: 'chromium',
-    channel: process.env.PLAYWRIGHT_CHANNEL,
+    channel: process.env.PLAYWRIGHT_CHANNEL ?? 'chromium',
     launchOptions: { args: ['--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${tone}`] },
     actionTimeout: 7000,
     trace: 'retain-on-failure',
