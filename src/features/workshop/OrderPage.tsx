@@ -1,3 +1,4 @@
+import { LessonLink } from '../../components/LessonLink'
 import { useState, type FormEvent } from 'react'
 import { ConfirmDialog } from '../../components/Dialog'
 import { NextStep } from '../../components/NextStep'
@@ -43,6 +44,7 @@ export function OrderPage() {
     <div className="mx-auto max-w-3xl">
       <h2 className="text-4xl"><Term id="structure">Song structure</Term></h2>
       <p className="mt-2 text-dust">Drag a section, or use Up and Down. The lyrics always move with it.</p>
+      <div className="mt-2"><LessonLink topic="structure" /></div>
       <div className="mt-6 flex flex-wrap gap-2">
         {tab(null, 'The song now')}
         {saved?.map((s) => tab(s.id, s.name || 'Untitled order'))}

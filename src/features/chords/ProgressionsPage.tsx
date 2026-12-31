@@ -1,3 +1,4 @@
+import { LessonLink } from '../../components/LessonLink'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { formatDate, songTitle } from '../../components/format'
 import { attempt } from '../../components/notices'
@@ -17,6 +18,7 @@ export function ProgressionsPage() {
   return (
     <Desk title="Chord progressions">
       <p className="max-w-2xl text-dust">Try chords here without deciding what they’re for. You can give a progression to a song later.</p>
+      <div className="mt-2"><LessonLink topic="progressions" /></div>
       <button type="button" className="btn btn-main mt-5" onClick={() => void make()}>New progression</button>
       {all.length === 0 && <p className="mt-8 text-dust">None yet.</p>}
       <ul className="mt-6 divide-y divide-line">

@@ -14,6 +14,14 @@ function clickBuffer(context: BaseAudioContext, hz: number, level: number) {
   return buffer
 }
 
+/** One click by itself, for the theory room. */
+export function click(context: BaseAudioContext, out: AudioNode, strength: Click['strength'], at: number, loudness = 0.5) {
+  const source = context.createBufferSource()
+  source.buffer = clickBuffer(context, VOICES[strength].hz, VOICES[strength].level * loudness)
+  source.connect(out)
+  source.start(at)
+}
+
 /** How far ahead clicks are booked. Long enough to ride out a busy moment on the page. */
 const AHEAD = 1.5
 

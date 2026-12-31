@@ -1,3 +1,4 @@
+import { LessonLink } from '../../components/LessonLink'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { formatTime, songTitle } from '../../components/format'
@@ -15,6 +16,8 @@ import { MicPanel } from './MicPanel'
 import { TakeList } from './TakeList'
 import { UntestedNote } from './UntestedNote'
 import { useTakePlayer } from './useTakePlayer'
+
+const LESSON_FOR: Partial<Record<TakeKind, string>> = { guitar: 'guitar-mic', vocal: 'vocals-mic', harmonica: 'harmonica-mic' }
 
 export function RecordingPage() {
   const [params, setParams] = useSearchParams()
@@ -97,6 +100,7 @@ export function RecordingPage() {
               <input className="field" disabled={busy} placeholder="Named for you if empty" value={name} onChange={(e) => setName(e.target.value)} />
             </label>
           </div>
+          {!busy && <div className="mt-3"><LessonLink lesson={LESSON_FOR[kind] ?? 'first-recording'} /></div>}
           {trouble && <p role="alert" className="mt-4 text-alarm">{trouble}</p>}
           <div className="mt-6">
             {recording ? (

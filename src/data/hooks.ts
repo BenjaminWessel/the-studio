@@ -5,6 +5,7 @@ import { backupIsOverdue } from './backup'
 import { getDraft } from './drafts'
 import { getBeginnerMode, getLastBackupAt, getSetting } from './settings'
 import { getIdea, listIdeas, listTrashedIdeas } from './ideas'
+import { listProgress } from './progress'
 import { getProgression, listProgressions, listSongProgressions, listTrashedProgressions } from './progressions'
 import { listSnapshots } from './snapshots'
 import { getSong, listRemovedSections, listSections, listSongs, listTrashedSongs, recentlyOpened, searchSongs } from './songs'
@@ -37,6 +38,8 @@ export const useTakes = () => useLiveQuery(listTakes)
 export const useSongTakes = (songId: string) => useLiveQuery(() => listSongTakes(songId), [songId])
 export const useTrashedTakes = () => useLiveQuery(listTrashedTakes)
 export const useInterruptedTakes = () => useLiveQuery(listInterruptedTakes)
+/** Lessons and exercises by id, such as `theory:notes`. */
+export const useProgress = () => useLiveQuery(listProgress)
 export const useLastBackupAt = () => useLiveQuery(getLastBackupAt)
 export const useBackupOverdue = () => useLiveQuery(() => backupIsOverdue()) ?? false
 export const useBeginnerMode = () => useLiveQuery(getBeginnerMode) ?? true

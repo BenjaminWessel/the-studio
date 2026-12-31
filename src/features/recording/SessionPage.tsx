@@ -1,3 +1,4 @@
+import { LessonLink } from '../../components/LessonLink'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ConfirmDialog } from '../../components/Dialog'
@@ -143,6 +144,7 @@ function Session({ song, tracks, takes }: { song: Song; tracks: Track[]; takes: 
           {length > 0 && <ExportButton song={song} busy={busy} />}
         </div>
         {rows.length === 0 && <p className="mt-3 text-dust">No tracks yet. The first thing you record becomes one.</p>}
+        <div className="mt-2"><LessonLink lesson={rows.length > 1 ? 'balance' : 'layers'} /></div>
         <ul className="mt-4 space-y-3">
           {rows.map((r) => <TrackRow key={r.track.id} row={r} takes={takes.filter((t) => t.trackId === r.track.id)} seconds={shown} busy={busy} />)}
         </ul>

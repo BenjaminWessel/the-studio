@@ -10,14 +10,7 @@ export const ROOMS: readonly Room[] = [
   { path: '/songs', name: 'My Songs' },
   { path: '/recording', name: 'Recording Room' },
   { path: '/instruments', name: 'Instrument Room' },
-  {
-    path: '/theory', name: 'Music Theory',
-    later: {
-      phase: 7,
-      plan: 'This is where you’ll learn notes, keys, chords and rhythm, always tied to something you can play on guitar.',
-      meanwhile: 'The word list explains the music terms used in the studio so far.',
-    },
-  },
+  { path: '/theory', name: 'Music Theory' },
   { path: '/workshop', name: 'Songwriting Workshop' },
   {
     path: '/library', name: 'My Library',
@@ -27,12 +20,5 @@ export const ROOMS: readonly Room[] = [
       meanwhile: 'For now, you can search your songs by title or lyrics in My Songs.',
     },
   },
-  {
-    path: '/learning', name: 'Learning Center',
-    later: {
-      phase: 7,
-      plan: 'This is where you’ll find short lessons on recording, microphones and mixing, in an order that builds up slowly.',
-      meanwhile: 'Beginner Mode explains each part of the studio as you use it.',
-    },
-  },
+  { path: '/learning', name: 'Learning Center' },
 ]

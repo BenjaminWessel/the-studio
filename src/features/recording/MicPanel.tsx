@@ -1,3 +1,4 @@
+import { LessonLink } from '../../components/LessonLink'
 import { useEffect, useRef, useState } from 'react'
 import { describeLevel, toDb, type Level } from '../../audio/levels'
 import type { InputProblem, MicInput } from '../../audio/input'
@@ -89,6 +90,7 @@ export function MicPanel({ simple }: { simple?: boolean } = {}) {
             <p className="mb-1 text-sm text-dust"><Term id="level">Level</Term> (aim for between the two lines)</p>
             <LevelMeter mic={mic} />
           </div>
+          {!simple && <LessonLink lesson="level" />}
           {mic.stillProcessing.length > 0 && (
             <p role="status" className="text-sm text-alarm">
               This microphone still has {mic.stillProcessing.join(' and ')} on. That’s made for phone calls and can make music sound wobbly.

@@ -1,3 +1,4 @@
+import { LessonLink } from '../../components/LessonLink'
 import { useState } from 'react'
 import type { DelayResult } from '../../audio/latency'
 import { attempt } from '../../components/notices'
@@ -30,6 +31,7 @@ export function DelayPanel({ busy }: { busy: boolean }) {
       <p className="mt-2 text-sm text-dust">
         Every computer adds a small <Term id="latency">delay</Term>. Measure it once for each microphone and pair of headphones, and new tracks land in the right place.
       </p>
+      <LessonLink lesson="delay" />
       <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
         <li>Plug in wired headphones and take them off.</li>
         <li>Hold one earcup against the microphone.</li>

@@ -1,3 +1,4 @@
+import { LessonLink } from '../../components/LessonLink'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ChordDiagram, describeStrings } from '../../components/ChordDiagram'
@@ -106,6 +107,7 @@ export function GuitarPage() {
           <h2 id="chord-heading" className="mt-5 text-4xl">{name}</h2>
           {capo > 0 && <p className="mt-1 text-lg">Shape: <strong>{name}</strong>. With the capo on {capo}, it sounds as <strong className="text-amber">{heard}</strong>.</p>}
           <p className="mt-2 max-w-xl text-dust">{quality.about} Its notes{capo > 0 ? ' as a shape' : ''} are {spelled.join(', ')}{chord.bass ? `, with ${chord.bass} as the lowest` : ''}.</p>
+          <LessonLink topic="chords" />
 
           {!shape ? <p className="mt-6">The studio can’t find a comfortable shape for this chord in this tuning. Try another kind of chord.</p> : (
             <>

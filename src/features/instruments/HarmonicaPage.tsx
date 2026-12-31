@@ -1,3 +1,4 @@
+import { LessonLink } from '../../components/LessonLink'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { songTitle } from '../../components/format'
@@ -148,6 +149,7 @@ function KeyFinder() {
     <section aria-labelledby="keys-heading">
       <h2 id="keys-heading" className="text-3xl">Will it fit my song?</h2>
       <p className="mt-2 max-w-2xl text-dust">What counts is the <Term id="key">key</Term> people hear, not the shapes your hand makes. A capo changes one but not the other.</p>
+      <LessonLink topic="keys" />
       <div className="mt-4 flex flex-wrap items-end gap-4">
         <label>
           <span className="mb-1 block text-sm text-dust">I play shapes in the key of</span>

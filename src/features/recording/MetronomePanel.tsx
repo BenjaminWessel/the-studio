@@ -1,3 +1,4 @@
+import { LessonLink } from '../../components/LessonLink'
 import { useRef, useState } from 'react'
 import { attempt } from '../../components/notices'
 import { Term } from '../../components/Term'
@@ -86,6 +87,7 @@ export function MetronomePanel({ bpm, timeSignature, onChange, busy, hasTracks }
           </select>
         </div>
         <p className="text-sm text-dust">The click goes only to your ears. It’s never part of a recording or an exported mix.</p>
+        <LessonLink lesson="click" />
       </div>
     </section>
   )

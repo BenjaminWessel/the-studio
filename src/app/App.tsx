@@ -9,6 +9,8 @@ import { HarmonicaPage } from '../features/instruments/HarmonicaPage'
 import { InstrumentTabs } from '../features/instruments/InstrumentTabs'
 import { TunerPage } from '../features/instruments/TunerPage'
 import { LaterPage } from '../features/later/LaterPage'
+import { LearningPage } from '../features/learning/LearningPage'
+import { LessonPage } from '../features/learning/LessonPage'
 import { NotFoundPage } from '../features/later/NotFoundPage'
 import { RecordingPage } from '../features/recording/RecordingPage'
 import { SessionPage } from '../features/recording/SessionPage'
@@ -16,6 +18,8 @@ import { SongPage } from '../features/songs/SongPage'
 import { SongsPage } from '../features/songs/SongsPage'
 import { TrashPage } from '../features/songs/TrashPage'
 import { StoragePage } from '../features/storage/StoragePage'
+import { TheoryPage } from '../features/theory/TheoryPage'
+import { TopicPage } from '../features/theory/TopicPage'
 import { IdeaPage } from '../features/workshop/IdeaPage'
 import { MelodyPage } from '../features/workshop/MelodyPage'
 import { OrderPage } from '../features/workshop/OrderPage'
@@ -44,6 +48,10 @@ export function App() {
             <Route path="tuner" element={<TunerPage />} />
             <Route path="harmonica" element={<HarmonicaPage />} />
           </Route>
+          <Route path="theory" element={<TheoryPage />} />
+          <Route path="theory/:id" element={<TopicPage />} />
+          <Route path="learning" element={<LearningPage />} />
+          <Route path="learning/:id" element={<LessonPage />} />
           <Route path="storage" element={<StoragePage />} />
           <Route path="words" element={<GlossaryPage />} />
           {ROOMS.filter((r) => r.later).map((r) => (

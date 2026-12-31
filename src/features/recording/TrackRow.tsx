@@ -1,3 +1,4 @@
+import { LessonLink } from '../../components/LessonLink'
 import { useRef, useState } from 'react'
 import { ConfirmDialog } from '../../components/Dialog'
 import { formatTime } from '../../components/format'
@@ -58,6 +59,7 @@ export function TrackRow({ row, takes, seconds, busy }: { row: Row; takes: Take[
           <div>
             <Slider label="Left and right" value={track.pan} min={-1} max={1} step={0.05} words={panWords} onLive={(pan) => adjust(track.id, { pan })} onSave={(pan) => change(track.id, { pan })} />
             <p className="mt-1 text-sm text-dust">Called <Term id="pan">pan</Term> on other gear.</p>
+            <LessonLink lesson="panning" />
           </div>
           <Nudge key={track.nudgeMs} track={track} busy={busy} />
         </div>

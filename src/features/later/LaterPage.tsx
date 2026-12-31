@@ -11,7 +11,6 @@ export function LaterPage({ room }: { room: Room }) {
       <p className="mt-4 text-dust">{later.meanwhile}</p>
       <div className="mt-8 flex flex-wrap gap-2">
         <Link to="/songs" className="btn btn-main">Go to My Songs</Link>
-        {room.path === '/theory' && <Link to="/words" className="btn">Open the word list</Link>}
       </div>
     </div>
   )

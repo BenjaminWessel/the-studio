@@ -1,3 +1,4 @@
+import { LessonLink } from '../../components/LessonLink'
 import { useState, type ReactNode } from 'react'
 import { STATUS_NAMES } from '../../components/format'
 import { attempt } from '../../components/notices'
@@ -46,6 +47,7 @@ export function SongDetailsPanel({ song }: { song: Song }) {
             <optgroup label="Minor (often sadder)">{MINOR_KEYS.map((k) => <option key={k} value={k}>{keyName(k)}</option>)}</optgroup>
           </select>
         </Row>
+        <LessonLink topic="keys" />
         <div className="grid grid-cols-2 gap-3">
           <Row id="capo" label={<Term id="capo" />}>
             <select aria-labelledby="capo-label" className="field" value={song.capo} onChange={(e) => save({ capo: Number(e.target.value) })}>
