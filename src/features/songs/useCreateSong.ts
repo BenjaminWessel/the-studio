@@ -5,9 +5,9 @@ import { createSong } from '../../data/songs'
 /** Makes a song and opens it. */
 export function useCreateSong() {
   const navigate = useNavigate()
-  return (title?: string) =>
+  return (title?: string, room = '/songs') =>
     attempt('Creating the song', async () => {
       const id = await createSong(title)
-      void navigate(`/songs/${id}`)
+      void navigate(`${room}/${id}`)
     })
 }

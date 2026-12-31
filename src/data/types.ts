@@ -45,6 +45,31 @@ export interface Snapshot {
   sections: Section[]
 }
 
+/** Loose lines that don't belong to a song yet. */
+export interface Idea {
+  id: string
+  text: string
+  createdAt: number
+  updatedAt: number
+  /** Set when the idea is in the trash, or once its words have moved into a song. */
+  deletedAt: number | null
+  /** The song its words went into, if any. */
+  usedInSongId: string | null
+}
+
+/**
+ * An alternate running order. It points at the song's sections instead of copying them,
+ * so it can repeat or leave out a section without ever touching the lyrics.
+ */
+export interface Structure {
+  id: string
+  songId: string
+  name: string
+  items: { id: string; sectionId: string }[]
+  createdAt: number
+  updatedAt: number
+}
+
 export interface Setting {
   key: string
   value: unknown

@@ -1,9 +1,12 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
-import { MAX_CAPO, SONG_STATUSES, type Section, type Setting, type Snapshot, type Song } from './types'
+import {
+  MAX_CAPO, SONG_STATUSES, type Idea, type Section, type Setting, type Snapshot, type Song, type Structure,
+} from './types'
 import { db } from './db'
 import { getLastBackupAt, setSetting } from './settings'
 
-const FORMAT = 1
+/** 1: songs, sections, versions, settings. 2: adds ideas and structures. */
+const FORMAT = 2
 const WEEK = 7 * 24 * 60 * 60 * 1000
 /** Facts about this browser rather than about the music, so they stay out of backups. */
 const LOCAL_ONLY = new Set(['lastBackupAt'])
@@ -13,9 +16,12 @@ export interface BackupContents {
   songs: Song[]
   sections: Section[]
   snapshots: Snapshot[]
+  structures: Structure[]
+  ideas: Idea[]
   settings: Setting[]
 }
 
+/** Counts of songs and loose ideas. */
 export interface RestoreResult {
   added: number
   copied: number
@@ -27,11 +33,13 @@ export class BackupError extends Error {}
 
 export async function createBackup(): Promise<{ bytes: Uint8Array<ArrayBuffer>; filename: string; createdAt: number }> {
   const createdAt = Date.now()
-  const files = await db.transaction('r', db.songs, db.sections, db.snapshots, db.settings, async () => ({
+  const files = await db.transaction('r', db.tables, async () => ({
     'manifest.json': { app: 'the-studio', format: FORMAT, createdAt },
     'songs.json': await db.songs.toArray(),
     'sections.json': await db.sections.toArray(),
     'snapshots.json': await db.snapshots.toArray(),
+    'structures.json': await db.structures.toArray(),
+    'ideas.json': await db.ideas.toArray(),
     'settings.json': (await db.settings.toArray()).filter((s) => !LOCAL_ONLY.has(s.key)),
   }))
   const zipped = zipSync(
@@ -68,6 +76,14 @@ const snapshotOk = (v: unknown): v is Snapshot =>
   (v.kind === 'named' || v.kind === 'safety') && songOk(v.song) &&
   Array.isArray(v.sections) && v.sections.every(sectionOk)
 
+const structureOk = (v: unknown): v is Structure =>
+  isRow(v) && [v.id, v.songId, v.name].every(isStr) && v.id !== '' && [v.createdAt, v.updatedAt].every(isNum) &&
+  Array.isArray(v.items) && v.items.every((i) => isRow(i) && isStr(i.id) && isStr(i.sectionId))
+
+const ideaOk = (v: unknown): v is Idea =>
+  isRow(v) && isStr(v.id) && v.id !== '' && isStr(v.text) && [v.createdAt, v.updatedAt].every(isNum) &&
+  orNull(isNum)(v.deletedAt) && orNull(isStr)(v.usedInSongId)
+
 const settingOk = (v: unknown): v is Setting => isRow(v) && isStr(v.key) && 'value' in v
 
 export function readBackup(bytes: Uint8Array): BackupContents {
@@ -101,15 +117,20 @@ export function readBackup(bytes: Uint8Array): BackupContents {
     if (!Array.isArray(rows) || !rows.every(ok)) throw damaged()
     return rows
   }
+  /** Older backups don't have the newer files, and that's fine. */
+  const since = <T>(format: number, name: string, ok: (v: unknown) => v is T): T[] =>
+    (manifest.format as number) >= format ? list(name, ok) : []
   const contents: BackupContents = {
     createdAt: manifest.createdAt as number,
     songs: list('songs.json', songOk),
     sections: list('sections.json', sectionOk),
     snapshots: list('snapshots.json', snapshotOk),
+    structures: since(2, 'structures.json', structureOk),
+    ideas: since(2, 'ideas.json', ideaOk),
     settings: list('settings.json', settingOk),
   }
   const ids = new Set(contents.songs.map((s) => s.id))
-  if ([...contents.sections, ...contents.snapshots].some((r) => !ids.has(r.songId))) throw damaged()
+  if ([...contents.sections, ...contents.snapshots, ...contents.structures].some((r) => !ids.has(r.songId))) throw damaged()
   return contents
 }
 
@@ -117,20 +138,22 @@ interface Bundle {
   song: Song
   sections: Section[]
   snapshots: Snapshot[]
+  structures: Structure[]
 }
 
 /** What the user would notice as different. Timestamps alone don't count. */
-function fingerprint({ song, sections, snapshots }: Bundle) {
+function fingerprint({ song, sections, snapshots, structures }: Bundle) {
   const order = <T extends { id: string }>(rows: T[]) => [...rows].sort((a, b) => (a.id < b.id ? -1 : 1))
   return JSON.stringify([
     [song.title, song.status, song.key, song.bpm, song.timeSignature, song.tuningId, song.capo, song.notes, song.deletedAt !== null],
     order(sections).map((s) => [s.id, s.name, s.order, s.lyrics, s.deletedAt !== null]),
     order(snapshots).map((s) => s.id),
+    order(structures).map((s) => [s.id, s.name, s.items.map((i) => i.sectionId)]),
   ])
 }
 
 /** Gives a bundle fresh ids throughout, so it can sit beside the original. */
-function asCopy({ song, sections, snapshots }: Bundle): Bundle {
+function asCopy({ song, sections, snapshots, structures }: Bundle): Bundle {
   const songId = crypto.randomUUID()
   const ids = new Map<string, string>()
   const idFor = (old: string) => {
@@ -144,18 +167,22 @@ function asCopy({ song, sections, snapshots }: Bundle): Bundle {
     snapshots: snapshots.map((s) => ({
       ...s, id: crypto.randomUUID(), songId, song: { ...s.song, id: songId }, sections: s.sections.map(copySection),
     })),
+    structures: structures.map((s) => ({
+      ...s, id: crypto.randomUUID(), songId, items: s.items.map((i) => ({ ...i, sectionId: idFor(i.sectionId) })),
+    })),
   }
 }
 
 /** Adds a backup to whatever is here. Existing work is never changed or replaced. */
 export async function restoreBackup(contents: BackupContents): Promise<RestoreResult> {
   const result: RestoreResult = { added: 0, copied: 0, unchanged: 0 }
-  await db.transaction('rw', db.songs, db.sections, db.snapshots, db.settings, async () => {
+  await db.transaction('rw', db.tables, async () => {
     for (const song of contents.songs) {
       const incoming: Bundle = {
         song,
         sections: contents.sections.filter((s) => s.songId === song.id),
         snapshots: contents.snapshots.filter((s) => s.songId === song.id),
+        structures: contents.structures.filter((s) => s.songId === song.id),
       }
       const existing = await db.songs.get(song.id)
       let bundle = incoming
@@ -164,6 +191,7 @@ export async function restoreBackup(contents: BackupContents): Promise<RestoreRe
           song: existing,
           sections: await db.sections.where({ songId: song.id }).toArray(),
           snapshots: await db.snapshots.where({ songId: song.id }).toArray(),
+          structures: await db.structures.where({ songId: song.id }).toArray(),
         }
         if (fingerprint(current) === fingerprint(incoming)) {
           result.unchanged++
@@ -178,6 +206,19 @@ export async function restoreBackup(contents: BackupContents): Promise<RestoreRe
       await db.songs.add(bundle.song)
       await db.sections.bulkAdd(bundle.sections)
       await db.snapshots.bulkAdd(bundle.snapshots)
+      await db.structures.bulkAdd(bundle.structures)
+    }
+    for (const idea of contents.ideas) {
+      const existing = await db.ideas.get(idea.id)
+      if (!existing) {
+        await db.ideas.add(idea)
+        result.added++
+      } else if (existing.text === idea.text && (existing.deletedAt === null) === (idea.deletedAt === null)) {
+        result.unchanged++
+      } else {
+        await db.ideas.add({ ...idea, id: crypto.randomUUID() })
+        result.copied++
+      }
     }
     for (const setting of contents.settings) {
       if (!LOCAL_ONLY.has(setting.key) && !(await db.settings.get(setting.key))) await db.settings.add(setting)
@@ -188,11 +229,11 @@ export async function restoreBackup(contents: BackupContents): Promise<RestoreRe
 
 /** True when there is work newer than the last backup and that backup is over a week old. */
 export async function backupIsOverdue(now = Date.now()): Promise<boolean> {
-  const songs = await db.songs.toArray()
-  if (songs.length === 0) return false
+  const work = [...(await db.songs.toArray()), ...(await db.ideas.toArray())]
+  if (work.length === 0) return false
   const last = await getLastBackupAt()
-  const newest = Math.max(...songs.map((s) => s.updatedAt))
+  const newest = Math.max(...work.map((s) => s.updatedAt))
   if (last !== null && newest <= last) return false
-  const since = last ?? Math.min(...songs.map((s) => s.createdAt))
+  const since = last ?? Math.min(...work.map((s) => s.createdAt))
   return now - since > WEEK
 }

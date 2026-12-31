@@ -9,7 +9,7 @@ import {
   moveSection, removeSection, returnSection, searchSongs, trashSong, untrashSong, updateSection, updateSong,
 } from '../src/data/songs'
 
-const tables = () => [db.songs, db.sections, db.snapshots, db.settings]
+const tables = () => db.tables
 const wipe = () => Promise.all(tables().map((t) => t.clear()))
 beforeEach(wipe)
 
@@ -152,7 +152,7 @@ describe('backup', () => {
     const empty = { 'songs.json': [], 'sections.json': [], 'snapshots.json': [], 'settings.json': [] }
     for (const bad of [
       strToU8('not a zip'), new Uint8Array(bytes.slice(0, bytes.length / 2)), zip({ 'hello.json': 1 }),
-      zip({ 'manifest.json': manifest }), zip({ ...empty, 'manifest.json': { ...manifest, format: 2 } }),
+      zip({ 'manifest.json': manifest }), zip({ ...empty, 'manifest.json': { ...manifest, format: 99 } }),
       zip({ ...empty, 'manifest.json': manifest, 'songs.json': [{ id: 'x' }] }),
       zip({ ...empty, 'manifest.json': manifest, 'sections.json': [{ ...(await listSections(id))[0] }] }),
     ]) expect(() => readBackup(bad)).toThrow(BackupError)

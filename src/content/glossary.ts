@@ -11,6 +11,10 @@ export const GLOSSARY = {
   bridge: { name: 'Bridge', text: 'A part that usually appears once, late in the song, and sounds different from the rest. It gives the listener a change.' },
   intro: { name: 'Intro', text: 'What we hear before the singing starts. It is often just guitar.' },
   outro: { name: 'Outro', text: 'How the song ends, after the last chorus or verse.' },
+  structure: { name: 'Song structure', text: 'The order the parts come in, such as verse, chorus, verse, chorus, bridge, chorus.' },
+  syllable: { name: 'Syllable', text: 'One beat of a spoken word. “Road” has one, “guitar” has two. Lines with similar counts are easier to sing to the same tune.' },
+  perfectRhyme: { name: 'Perfect rhyme', text: 'The last strong vowel and everything after it sound the same, as in “road” and “showed”.' },
+  nearRhyme: { name: 'Near rhyme', text: 'The sounds are close but not the same, as in “home” and “alone”. Country and folk songs use these all the time.' },
   version: { name: 'Version', text: 'A saved copy of the whole song at one moment. You can look back at it or return to it later.' },
   backup: { name: 'Backup', text: 'One file holding everything you’ve saved in The Studio. Keep it somewhere safe, away from this browser.' },
 } as const

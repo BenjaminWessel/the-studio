@@ -2,7 +2,7 @@
 
 A personal music studio that runs in your browser. Songs are saved in the browser you use, and are never uploaded.
 
-**Built so far:** songs, sections, lyrics, saved versions, backup and restore (phase 1 of 8).
+**Built so far:** songs, sections, lyrics, saved versions, backup and restore (phase 1), and a lyric workshop with a rhyme finder, syllable counts, version comparison, running orders, text export and printing (phase 2 of 8).
 
 ## Use it
 
@@ -31,6 +31,9 @@ Every push to `main` runs the tests and, if they pass, publishes the website.
 - `src/data` saves everything. Screens use its functions and never touch the database directly.
 - `src/data/drafts.ts` holds text while it is being typed, until it is safely saved.
 - `src/music` is plain music logic, with no interface code.
+- `src/words` counts syllables, finds rhymes and compares lyrics. It never writes any.
 - `src/content` holds the wording for rooms and the word list.
+
+`public/pronunciations.txt` comes from the CMU Pronouncing Dictionary (see `public/pronunciations-license.txt`). Rebuild it with `npm run dictionary`.
 
 Once a database version in `src/data/db.ts` has shipped, never edit it. Add a new version with an upgrade step and a test in `tests/migrations.test.ts`. Real songs depend on it.

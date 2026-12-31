@@ -15,7 +15,7 @@ export function UpdateNotice() {
   }, [])
   if (!update) return null
   return (
-    <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-raised px-4 py-3">
+    <div role="status" className="no-print mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-raised px-4 py-3">
       <span>A new version of The Studio is ready. Your songs stay as they are.</span>
       <button type="button" className="btn" onClick={update}>Update now</button>
     </div>

@@ -26,15 +26,18 @@ export async function takeSnapshot(
 /**
  * Puts a song back to how it was in a snapshot. The current state is saved as its
  * own snapshot first, in the same transaction, so nothing newer can be lost.
+ * With 'lyrics', the title, key, notes and other details stay as they are now.
  */
-export async function restoreSnapshot(id: string): Promise<Snapshot> {
+export async function restoreSnapshot(id: string, only?: 'lyrics'): Promise<Snapshot> {
   return db.transaction('rw', db.songs, db.sections, db.snapshots, async () => {
     const target = await db.snapshots.get(id)
     if (!target) throw new Error('That version no longer exists.')
     const safety = await takeSnapshot(target.songId, `Before restoring “${target.name}”`, 'safety')
 
-    const { title, status, key, bpm, timeSignature, tuningId, capo, notes } = target.song
-    await updateSong(target.songId, { title, status, key, bpm, timeSignature, tuningId, capo, notes })
+    if (only !== 'lyrics') {
+      const { title, status, key, bpm, timeSignature, tuningId, capo, notes } = target.song
+      await updateSong(target.songId, { title, status, key, bpm, timeSignature, tuningId, capo, notes })
+    }
 
     const now = Date.now()
     const kept = new Set(target.sections.map((s) => s.id))

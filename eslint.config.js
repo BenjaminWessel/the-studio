@@ -14,8 +14,8 @@ export default ts.config(
   hooks.configs.flat.recommended,
   { languageOptions: { globals: { ...globals.browser, ...globals.node } } },
   {
-    files: ['src/audio/**', 'src/music/**'],
-    rules: ban(['react', 'react-dom', 'react-*'], 'audio/ and music/ stay free of React.'),
+    files: ['src/audio/**', 'src/music/**', 'src/words/**'],
+    rules: ban(['react', 'react-dom', 'react-*'], 'audio/, music/ and words/ stay free of React.'),
   },
   {
     files: ['src/app/**', 'src/features/**', 'src/components/**'],

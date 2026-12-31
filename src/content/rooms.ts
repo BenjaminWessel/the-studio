@@ -32,14 +32,7 @@ export const ROOMS: readonly Room[] = [
       meanwhile: 'The word list explains the music terms used in the studio so far.',
     },
   },
-  {
-    path: '/workshop', name: 'Songwriting Workshop',
-    later: {
-      phase: 2,
-      plan: 'This is being built next. It will have a quiet writing view, a rhyme finder, syllable counts and side-by-side lyric versions. It will never write lyrics for you.',
-      meanwhile: 'You can already write lyrics, section by section, in My Songs. They’ll be here when the workshop opens.',
-    },
-  },
+  { path: '/workshop', name: 'Songwriting Workshop' },
   {
     path: '/library', name: 'My Library',
     later: {

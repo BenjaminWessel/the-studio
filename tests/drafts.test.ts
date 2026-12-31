@@ -67,3 +67,30 @@ test('a failed save says so, keeps the words, and can be retried', async () => {
   expect(saved).toEqual(['precious'])
   expect(useSaveState.getState().state).toBe('saved')
 })
+
+test('undo steps back through bursts of typing, and redo returns', async () => {
+  const saved: string[] = []
+  const d = new Draft('start', async (v) => { saved.push(v) })
+  for (const v of ['start ', 'start a']) d.type(v)
+  await vi.advanceTimersByTimeAsync(2000)
+  d.type('start a!')
+  d.undo()
+  expect(d.getValue()).toBe('start a')
+  d.undo()
+  expect(d.getValue()).toBe('start')
+  expect(d.canUndo).toBe(false)
+  await d.flush()
+  expect(saved.at(-1)).toBe('start')
+  d.redo()
+  d.redo()
+  expect(d.getValue()).toBe('start a!')
+  d.undo()
+  d.type('other')
+  expect(d.canRedo).toBe(false)
+})
+
+test('undo never reaches back across a restored version', () => {
+  const d = new Draft('old', async () => {})
+  d.receive('restored')
+  expect(d.canUndo).toBe(false)
+})

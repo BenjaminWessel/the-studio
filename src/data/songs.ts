@@ -14,7 +14,7 @@ function makeSection(songId: string, name: string, order: number): Section {
   return { id: newId(), songId, name, order, lyrics: '', createdAt: now, updatedAt: now, deletedAt: null }
 }
 
-export async function createSong(title = ''): Promise<string> {
+export async function createSong(title = '', sectionNames = DEFAULT_SECTIONS): Promise<string> {
   const now = Date.now()
   const song: Song = {
     id: newId(), title: title.trim(), status: 'idea', key: null, bpm: null, timeSignature: null,
@@ -22,7 +22,7 @@ export async function createSong(title = ''): Promise<string> {
   }
   await db.transaction('rw', db.songs, db.sections, async () => {
     await db.songs.add(song)
-    await db.sections.bulkAdd(DEFAULT_SECTIONS.map((name, i) => makeSection(song.id, name, i)))
+    await db.sections.bulkAdd(sectionNames.map((name, i) => makeSection(song.id, name, i)))
   })
   return song.id
 }
@@ -89,12 +89,12 @@ export async function listRemovedSections(songId: string) {
   return all.filter((s) => s.deletedAt !== null).sort((a, b) => b.deletedAt! - a.deletedAt!)
 }
 
-export async function addSection(songId: string, name: string): Promise<string> {
+export async function addSection(songId: string, name: string, lyrics = ''): Promise<string> {
   return db.transaction('rw', db.songs, db.sections, async () => {
     await updateSong(songId, {})
     const last = (await liveSections(songId)).at(-1)
     const section = makeSection(songId, name.trim() || 'New section', (last?.order ?? -1) + 1)
-    await db.sections.add(section)
+    await db.sections.add({ ...section, lyrics })
     return section.id
   })
 }
@@ -132,8 +132,20 @@ export async function moveSection(id: string, by: -1 | 1) {
     const to = from + by
     if (from < 0 || to < 0 || to >= list.length) return
     list.splice(to, 0, ...list.splice(from, 1))
-    // Only the order changes. Lyrics stay attached to the section's id.
-    await Promise.all(list.map((s, order) => db.sections.update(s.id, { order })))
-    await updateSong(section.songId, {})
+    await setSectionOrder(section.songId, list.map((s) => s.id))
+  })
+}
+
+/**
+ * Puts sections in the given order. Any that aren't named follow in the order they had,
+ * so an incomplete list can't drop one. Lyrics stay attached to each section's id.
+ */
+export async function setSectionOrder(songId: string, ids: string[]) {
+  await db.transaction('rw', db.songs, db.sections, async () => {
+    const list = await liveSections(songId)
+    const wanted = [...new Set(ids)].flatMap((id) => list.find((s) => s.id === id) ?? [])
+    const rest = list.filter((s) => !wanted.includes(s))
+    await Promise.all([...wanted, ...rest].map((s, order) => db.sections.update(s.id, { order })))
+    await updateSong(songId, {})
   })
 }

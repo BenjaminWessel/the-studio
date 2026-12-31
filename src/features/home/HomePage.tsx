@@ -3,12 +3,14 @@ import { formatDate, songTitle, STATUS_NAMES } from '../../components/format'
 import { NextStep } from '../../components/NextStep'
 import { useBackupOverdue, useRecentSongs } from '../../data/hooks'
 import { useCreateSong } from '../songs/useCreateSong'
+import { useCreateIdea } from '../workshop/useCreateIdea'
 import { GuitarNeck } from './GuitarNeck'
 
 export function HomePage() {
   const songs = useRecentSongs(5)
   const overdue = useBackupOverdue()
   const create = useCreateSong()
+  const jot = useCreateIdea()
   return (
     <>
       <section className="panel overflow-hidden">
@@ -18,7 +20,10 @@ export function HomePage() {
             <h1 className="text-5xl sm:text-6xl">Pull up a chair</h1>
             <p className="mt-2 max-w-md text-lg text-dust">Start with a title, one line, or nothing at all.</p>
           </div>
-          <button type="button" className="btn btn-main px-7 py-3 text-xl" onClick={() => void create()}>Start Creating</button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className="btn btn-quiet" onClick={jot}>Jot down a line</button>
+            <button type="button" className="btn btn-main px-7 py-3 text-xl" onClick={() => void create()}>Start Creating</button>
+          </div>
         </div>
       </section>
 

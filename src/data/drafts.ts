@@ -9,6 +9,8 @@ export type SaveState = 'idle' | 'saving' | 'saved' | 'error'
 export const useSaveState = create<{ state: SaveState }>(() => ({ state: 'idle' }))
 
 const SAVE_DELAY = 400
+const UNDO_PAUSE = 800
+const UNDO_STEPS = 300
 const drafts = new Map<string, Draft>()
 let activeWrites = 0
 let failedWrite = false
@@ -31,6 +33,9 @@ export class Draft {
   private timer: ReturnType<typeof setTimeout> | undefined
   /** Values we wrote ourselves and expect to hear back from the database. */
   private echoes: string[] = []
+  private past: string[] = []
+  private future: string[] = []
+  private lastTyped = 0
   private listeners = new Set<() => void>()
   private save: (value: string) => Promise<unknown>
 
@@ -57,7 +62,42 @@ export class Draft {
     this.listeners.forEach((l) => l())
   }
 
+  get canUndo() {
+    return this.past.length > 0
+  }
+
+  get canRedo() {
+    return this.future.length > 0
+  }
+
   type(value: string) {
+    // One undo step per burst of typing, or per line, paste or large cut.
+    const now = Date.now()
+    const big = Math.abs(value.length - this.value.length) > 1 || value.length > this.value.length && value.split('\n').length > this.value.split('\n').length
+    if (big || now - this.lastTyped > UNDO_PAUSE || this.past.length === 0) this.past.push(this.value)
+    if (this.past.length > UNDO_STEPS) this.past.shift()
+    this.lastTyped = big ? 0 : now
+    this.future = []
+    this.change(value)
+  }
+
+  undo() {
+    const value = this.past.pop()
+    if (value === undefined) return
+    this.future.push(this.value)
+    this.lastTyped = 0
+    this.change(value)
+  }
+
+  redo() {
+    const value = this.future.pop()
+    if (value === undefined) return
+    this.past.push(this.value)
+    this.lastTyped = 0
+    this.change(value)
+  }
+
+  private change(value: string) {
     this.dirty = true
     this.set(value)
     clearTimeout(this.timer)
@@ -74,6 +114,9 @@ export class Draft {
     }
     if (this.unsaved || stored === this.value) return
     this.echoes = []
+    // Undoing across a change made elsewhere would silently wipe it out.
+    this.past = []
+    this.future = []
     this.set(stored)
   }
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { download } from '../../components/download'
 import { ConfirmDialog } from '../../components/Dialog'
 import { formatBytes, formatDate } from '../../components/format'
 import { attempt } from '../../components/notices'
@@ -8,7 +9,7 @@ import { flushDrafts } from '../../data/drafts'
 import { useBackupOverdue, useLastBackupAt } from '../../data/hooks'
 import { getStorageStatus, requestProtection, type StorageStatus } from '../../data/storage'
 
-const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
 export function StoragePage() {
   const lastBackup = useLastBackupAt()
@@ -22,16 +23,11 @@ export function StoragePage() {
     void getStorageStatus().then(setStatus)
   }, [])
 
-  const download = () =>
+  const backUp = () =>
     attempt('Making the backup', async () => {
       if (!(await flushDrafts())) throw new Error('Unsaved text')
       const backup = await createBackup()
-      const url = URL.createObjectURL(new Blob([backup.bytes], { type: 'application/zip' }))
-      const a = document.createElement('a')
-      a.href = url
-      a.download = backup.filename
-      a.click()
-      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+      download(backup.bytes, 'application/zip', backup.filename)
       await recordBackup(backup.createdAt)
       setMessage({ text: `Your browser is downloading ${backup.filename}. Check that it’s in your Downloads folder, then copy it somewhere safe.` })
     })
@@ -51,11 +47,11 @@ export function StoragePage() {
       await flushDrafts()
       const { added, copied, unchanged } = await restoreBackup(contents)
       const parts = [
-        added && `${count(added, 'song')} added.`,
-        copied && `${count(copied, 'song')} had changed since, so the backup’s copy was added beside yours, marked “(from backup)”.`,
-        unchanged && `${count(unchanged, 'song')} already matched.`,
+        added && `${count(added, 'song or idea', 'songs and ideas')} added.`,
+        copied && `${count(copied, 'song or idea', 'songs and ideas')} had changed since, so the backup’s copy was added beside yours. Copied songs are marked “(from backup)”.`,
+        unchanged && `${count(unchanged, 'song or idea', 'songs and ideas')} already matched.`,
       ].filter(Boolean)
-      setMessage({ text: parts.join(' ') || 'That backup has no songs in it.' })
+      setMessage({ text: parts.join(' ') || 'That backup is empty.' })
       setStatus(await getStorageStatus())
     } catch (error) {
       console.error(error)
@@ -81,7 +77,7 @@ export function StoragePage() {
           {lastBackup ? `Last backup: ${formatDate(lastBackup)}.` : 'You haven’t made a backup in this browser yet.'}
           {overdue && ' You have newer work, so it’s time for another.'}
         </p>
-        <button type="button" className="btn btn-main mt-4" onClick={() => void download()}>Download a backup</button>
+        <button type="button" className="btn btn-main mt-4" onClick={() => void backUp()}>Download a backup</button>
       </section>
 
       <section className="mt-10">
@@ -116,7 +112,7 @@ export function StoragePage() {
 
       {pending && (
         <ConfirmDialog title="Restore this backup?" confirm="Restore" onConfirm={() => void restore(pending)} onClose={() => setPending(null)}>
-          <p>Made {formatDate(pending.createdAt)}, with {count(pending.songs.length, 'song')} and {count(pending.snapshots.length, 'saved version')}.</p>
+          <p>Made {formatDate(pending.createdAt)}, with {count(pending.songs.length, 'song')}, {count(pending.ideas.length, 'loose idea')} and {count(pending.snapshots.length, 'saved version')}.</p>
           <p className="mt-2">Songs you don’t have are added. If one of yours has changed since, both copies are kept.</p>
         </ConfirmDialog>
       )}

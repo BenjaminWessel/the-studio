@@ -59,6 +59,7 @@ function OpenSong({ song }: { song: Song }) {
         className="field field-bare mt-2 -ml-3 font-display text-4xl font-semibold sm:text-5xl"
         value={title.value} onChange={(e) => title.onChange(e.target.value)} onBlur={title.onBlur}
       />
+      <Link to={`/workshop/${song.id}`} className="btn mt-3">Write in the workshop</Link>
       {sections && versions && (
         <div className="mt-4 max-w-3xl">
           <NextStep>
