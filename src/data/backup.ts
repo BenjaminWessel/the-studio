@@ -3,13 +3,13 @@ import { db } from './db'
 import { getLastBackupAt, setSetting } from './settings'
 import { chunkCount, clearOrphanSound, readChunk, TAKE_BYTES_PER_FRAME } from './takes'
 import {
-  MAX_CAPO, SONG_STATUSES, TAKE_KINDS, type Idea, type Section, type Setting, type Snapshot, type Song, type Structure,
+  MAX_CAPO, SONG_STATUSES, TAKE_KINDS, type Idea, type Progression, type Section, type Setting, type Snapshot, type Song, type Structure,
   type Take, type Track,
 } from './types'
 import { ZipReader, ZipWriter } from './zip'
 
-/** 1: songs, sections, versions, settings. 2: adds ideas and structures. 3: adds recordings and tracks. */
-const FORMAT = 3
+/** 1: songs, sections, versions, settings. 2: adds ideas and structures. 3: adds recordings and tracks. 4: adds chords and progressions. */
+const FORMAT = 4
 const WEEK = 7 * 24 * 60 * 60 * 1000
 /** Plain zip files stop at 4 GB. */
 const MAX_BYTES = 3.9e9
@@ -25,12 +25,13 @@ export interface BackupContents {
   ideas: Idea[]
   takes: Take[]
   tracks: Track[]
+  progressions: Progression[]
   settings: Setting[]
   /** The sound for each take, still inside the backup file. */
   audio: Map<string, Blob>
 }
 
-/** Counts of songs, loose ideas and recordings that don't belong to a song. */
+/** Counts of songs, loose ideas, and recordings and progressions that don't belong to a song. */
 export interface RestoreResult {
   added: number
   copied: number
@@ -64,6 +65,7 @@ export async function createBackup(): Promise<{ blob: Blob; filename: string; cr
         'ideas.json': await db.ideas.toArray(),
         'takes.json': takes.map((t) => ({ ...t, peaks: toBase64(t.peaks) })),
         'tracks.json': await db.tracks.toArray(),
+        'progressions.json': await db.progressions.toArray(),
         'settings.json': (await db.settings.toArray()).filter((s) => !isLocal(s.key)),
       },
     }
@@ -111,14 +113,23 @@ const songOk = (v: unknown): v is Song =>
   orNull(isStr)(v.timeSignature) && isNum(v.capo) && (v.capo as number) >= 0 && (v.capo as number) <= MAX_CAPO &&
   [v.createdAt, v.updatedAt, v.openedAt].every(isNum) && orNull(isNum)(v.deletedAt)
 
+const chordsOk = (v: unknown) => Array.isArray(v) && v.every((c) => isRow(c) && isId(c.id) && isStr(c.chord))
+const orMissing = (check: (v: unknown) => boolean) => (v: unknown) => v === undefined || check(v)
+
 const sectionOk = (v: unknown): v is Section =>
-  isRow(v) && isId(v.id) && [v.songId, v.name, v.lyrics].every(isStr) &&
+  isRow(v) && orMissing((c) => chordsOk(c) && (c as Row[]).every((m) => isNum(m.at)))(v.chords) && orMissing(orNull(isStr))(v.progressionId) && isId(v.id) && [v.songId, v.name, v.lyrics].every(isStr) &&
   [v.order, v.createdAt, v.updatedAt].every(isNum) && orNull(isNum)(v.deletedAt)
+
+const progressionOk = (v: unknown): v is Progression =>
+  isRow(v) && isId(v.id) && [v.name, v.tuningId].every(isStr) && orNull(isStr)(v.songId) && chordsOk(v.chords) &&
+  (v.chords as Row[]).every((c) => isNum(c.beats) && (c.beats as number) > 0) && [v.bpm, v.capo, v.createdAt, v.updatedAt].every(isNum) &&
+  (v.bpm as number) > 0 && orNull(isNum)(v.deletedAt)
 
 const snapshotOk = (v: unknown): v is Snapshot =>
   isRow(v) && isId(v.id) && [v.songId, v.name].every(isStr) && isNum(v.createdAt) &&
   (v.kind === 'named' || v.kind === 'safety') && songOk(v.song) &&
-  Array.isArray(v.sections) && v.sections.every(sectionOk)
+  Array.isArray(v.sections) && v.sections.every(sectionOk) &&
+  orMissing((p) => Array.isArray(p) && p.every(progressionOk))(v.progressions)
 
 const structureOk = (v: unknown): v is Structure =>
   isRow(v) && isId(v.id) && [v.songId, v.name].every(isStr) && [v.createdAt, v.updatedAt].every(isNum) &&
@@ -182,11 +193,12 @@ export async function readBackup(file: Blob): Promise<BackupContents> {
     ideas: await list(2, 'ideas.json', ideaOk),
     takes: (await list(3, 'takes.json', takeOk)).map((t) => ({ ...t, peaks: fromBase64(t.peaks) })),
     tracks: await list(3, 'tracks.json', trackOk),
+    progressions: await list(4, 'progressions.json', progressionOk),
     settings: await list(1, 'settings.json', settingOk),
     audio: new Map(),
   }
   const ids = new Set(contents.songs.map((s) => s.id))
-  const owned = [...contents.sections, ...contents.snapshots, ...contents.structures, ...contents.tracks, ...contents.takes.filter((t) => t.songId)]
+  const owned = [...contents.sections, ...contents.snapshots, ...contents.structures, ...contents.tracks, ...contents.takes.filter((t) => t.songId), ...contents.progressions.filter((p) => p.songId)]
   if (owned.some((r) => !ids.has(r.songId!))) throw damaged()
   for (const take of contents.takes) {
     const wav = await zip.raw(audioName(take.id))
@@ -204,20 +216,24 @@ interface Bundle {
   structures: Structure[]
   takes: Take[]
   tracks: Track[]
+  progressions: Progression[]
 }
 
 const byId = <T extends { id: string }>(rows: T[]) => [...rows].sort((a, b) => (a.id < b.id ? -1 : 1))
 const takePrint = (t: Take) => [t.id, t.name, t.kind, t.favorite, t.notes, t.sectionId, t.trackId, t.frames, t.start, t.latencyMs, t.deletedAt !== null]
 
+const progressionPrint = (p: Progression) => [p.id, p.name, p.chords.map((c) => [c.chord, c.beats]), p.bpm, p.tuningId, p.capo, p.deletedAt !== null]
+
 /** What the user would notice as different. Timestamps alone don't count. */
-function fingerprint({ song, sections, snapshots, structures, takes, tracks }: Bundle) {
+function fingerprint({ song, sections, snapshots, structures, takes, tracks, progressions }: Bundle) {
   return JSON.stringify([
     [song.title, song.status, song.key, song.bpm, song.timeSignature, song.tuningId, song.capo, song.notes, song.deletedAt !== null],
-    byId(sections).map((s) => [s.id, s.name, s.order, s.lyrics, s.deletedAt !== null]),
+    byId(sections).map((s) => [s.id, s.name, s.order, s.lyrics, (s.chords ?? []).map((c) => [c.chord, c.at]), s.progressionId ?? null, s.deletedAt !== null]),
     byId(snapshots).map((s) => s.id),
     byId(structures).map((s) => [s.id, s.name, s.items.map((i) => i.sectionId)]),
     byId(takes).map(takePrint),
     byId(tracks).map((t) => [t.id, t.name, t.kind, t.order, t.takeId, t.volume, t.pan, t.muted, t.solo, t.nudgeMs, t.deletedAt !== null]),
+    byId(progressions).map(progressionPrint),
   ])
 }
 
@@ -225,18 +241,21 @@ function fingerprint({ song, sections, snapshots, structures, takes, tracks }: B
 function asCopy(b: Bundle, newId: (old: string) => string): Bundle {
   const songId = newId(b.song.id)
   const maybe = (id: string | null) => (id === null ? null : newId(id))
-  const copySection = (s: Section): Section => ({ ...s, id: newId(s.id), songId })
+  const copySection = (s: Section): Section => ({ ...s, id: newId(s.id), songId, progressionId: maybe(s.progressionId ?? null) })
+  const copyProgression = (p: Progression): Progression => ({ ...p, id: newId(p.id), songId })
   return {
     song: { ...b.song, id: songId, title: `${b.song.title || 'Untitled song'} (from backup)` },
     sections: b.sections.map(copySection),
     snapshots: b.snapshots.map((s) => ({
       ...s, id: newId(s.id), songId, song: { ...s.song, id: songId }, sections: s.sections.map(copySection),
+      ...(s.progressions ? { progressions: s.progressions.map(copyProgression) } : {}),
     })),
     structures: b.structures.map((s) => ({
       ...s, id: newId(s.id), songId, items: s.items.map((i) => ({ ...i, sectionId: newId(i.sectionId) })),
     })),
     takes: b.takes.map((t) => ({ ...t, id: newId(t.id), songId, sectionId: maybe(t.sectionId), trackId: maybe(t.trackId) })),
     tracks: b.tracks.map((t) => ({ ...t, id: newId(t.id), songId, takeId: maybe(t.takeId) })),
+    progressions: b.progressions.map(copyProgression),
   }
 }
 
@@ -246,6 +265,7 @@ export async function restoreBackup(contents: BackupContents): Promise<RestoreRe
   const songs: Bundle[] = []
   const ideas: Idea[] = []
   const looseTakes: Take[] = []
+  const looseProgressions: Progression[] = []
   /** Sound to copy: the take's new id, and which file in the backup it comes from. */
   const sound = new Map<string, Blob>()
   const of = <T extends { songId: string | null }>(rows: T[], songId: string) => rows.filter((r) => r.songId === songId)
@@ -255,21 +275,24 @@ export async function restoreBackup(contents: BackupContents): Promise<RestoreRe
     const incoming: Bundle = {
       song, sections: of(contents.sections, song.id), snapshots: of(contents.snapshots, song.id),
       structures: of(contents.structures, song.id), takes: of(contents.takes, song.id), tracks: of(contents.tracks, song.id),
+      progressions: of(contents.progressions, song.id),
     }
     const existing = await db.songs.get(song.id)
     if (existing) {
-      const [sections, snapshots, structures, takes, tracks] = await Promise.all([
+      const [sections, snapshots, structures, takes, tracks, progressions] = await Promise.all([
         db.sections.where({ songId: song.id }).toArray(), db.snapshots.where({ songId: song.id }).toArray(),
         db.structures.where({ songId: song.id }).toArray(), db.takes.where({ songId: song.id }).toArray(),
-        db.tracks.where({ songId: song.id }).toArray(),
+        db.tracks.where({ songId: song.id }).toArray(), db.progressions.where({ songId: song.id }).toArray(),
       ])
-      if (fingerprint({ song: existing, sections, snapshots, structures, takes, tracks }) === fingerprint(incoming)) {
+      if (fingerprint({ song: existing, sections, snapshots, structures, takes, tracks, progressions }) === fingerprint(incoming)) {
         result.unchanged++
         continue
       }
     }
-    // A recording may have moved to another song since, so its id can be taken even when the song is new.
-    const taken = (await db.takes.bulkGet(incoming.takes.map((t) => t.id))).some(Boolean)
+    // A recording or progression may have moved to another song since, so its id can be taken even when the song is new.
+    const taken = [
+      ...(await db.takes.bulkGet(incoming.takes.map((t) => t.id))), ...(await db.progressions.bulkGet(incoming.progressions.map((p) => p.id))),
+    ].some(Boolean)
     const ids = new Map<string, string>()
     const newId = (old: string) => ids.get(old) ?? (ids.set(old, crypto.randomUUID()), ids.get(old)!)
     const bundle = existing || taken ? asCopy(incoming, newId) : incoming
@@ -299,6 +322,16 @@ export async function restoreBackup(contents: BackupContents): Promise<RestoreRe
     }
   }
 
+  for (const p of contents.progressions.filter((x) => x.songId === null)) {
+    const existing = await db.progressions.get(p.id)
+    if (existing && JSON.stringify(progressionPrint(existing)) === JSON.stringify(progressionPrint(p))) result.unchanged++
+    else {
+      looseProgressions.push(existing ? { ...p, id: crypto.randomUUID() } : p)
+      if (existing) result.copied++
+      else result.added++
+    }
+  }
+
   // 2. Copy the sound in first. Nothing points at it yet, so a failure here changes nothing the user can see.
   const written: string[] = []
   try {
@@ -318,9 +351,11 @@ export async function restoreBackup(contents: BackupContents): Promise<RestoreRe
         await db.structures.bulkAdd(b.structures)
         await db.takes.bulkAdd(b.takes)
         await db.tracks.bulkAdd(b.tracks)
+        await db.progressions.bulkAdd(b.progressions)
       }
       await db.ideas.bulkAdd(ideas)
       await db.takes.bulkAdd(looseTakes)
+      await db.progressions.bulkAdd(looseProgressions)
       for (const setting of contents.settings) {
         if (!isLocal(setting.key) && !(await db.settings.get(setting.key))) await db.settings.add(setting)
       }
@@ -334,7 +369,7 @@ export async function restoreBackup(contents: BackupContents): Promise<RestoreRe
 
 /** True when there is work newer than the last backup and that backup is over a week old. */
 export async function backupIsOverdue(now = Date.now()): Promise<boolean> {
-  const work = [...(await db.songs.toArray()), ...(await db.ideas.toArray()), ...(await db.takes.toArray())]
+  const work = [...(await db.songs.toArray()), ...(await db.ideas.toArray()), ...(await db.takes.toArray()), ...(await db.progressions.toArray())]
   if (work.length === 0) return false
   const last = await getLastBackupAt()
   const newest = Math.max(...work.map((s) => s.updatedAt))

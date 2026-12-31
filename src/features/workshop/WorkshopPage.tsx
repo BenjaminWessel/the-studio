@@ -37,6 +37,12 @@ export function WorkshopPage() {
       </section>
 
       <section className="mt-12">
+        <h2 className="text-3xl">Chord progressions</h2>
+        <p className="mt-2 text-dust">Build a run of chords and loop it. It can belong to a song, or wait until one needs it.</p>
+        <Link to="/workshop/chords" className="btn mt-4">Open chord progressions</Link>
+      </section>
+
+      <section className="mt-12">
         <h2 className="text-3xl">Loose ideas</h2>
         {ideas?.length === 0 && <p className="mt-3 text-dust">Lines that don’t belong to a song yet will wait here.</p>}
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -58,7 +64,6 @@ export function WorkshopPage() {
               : 'open an idea and ask what happened just before that line. Write the answer down.'}
           </NextStep>
         )}
-        <p className="mt-6 text-sm text-dust">Chord progressions and melody ideas are coming in a later phase (phase 5 of 8).</p>
       </div>
     </>
   )

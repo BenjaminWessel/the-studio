@@ -1,5 +1,7 @@
 import { HashRouter, Route, Routes } from 'react-router-dom'
 import { ROOMS } from '../content/rooms'
+import { ProgressionPage, ProgressionsPage } from '../features/chords/ProgressionsPage'
+import { SongChordsPage } from '../features/chords/SongChordsPage'
 import { GlossaryPage } from '../features/glossary/GlossaryPage'
 import { HomePage } from '../features/home/HomePage'
 import { LaterPage } from '../features/later/LaterPage'
@@ -11,6 +13,7 @@ import { SongsPage } from '../features/songs/SongsPage'
 import { TrashPage } from '../features/songs/TrashPage'
 import { StoragePage } from '../features/storage/StoragePage'
 import { IdeaPage } from '../features/workshop/IdeaPage'
+import { MelodyPage } from '../features/workshop/MelodyPage'
 import { OrderPage } from '../features/workshop/OrderPage'
 import { PrintPage } from '../features/workshop/PrintPage'
 import { SongDesk } from '../features/workshop/SongDesk'
@@ -40,8 +43,12 @@ export function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Route>
         <Route path="workshop/ideas/:id" element={<IdeaPage />} />
+        <Route path="workshop/chords" element={<ProgressionsPage />} />
+        <Route path="workshop/chords/:id" element={<ProgressionPage />} />
         <Route path="workshop/:songId" element={<SongDesk />}>
           <Route index element={<WritePage />} />
+          <Route path="chords" element={<SongChordsPage />} />
+          <Route path="melody" element={<MelodyPage />} />
           <Route path="order" element={<OrderPage />} />
           <Route path="versions" element={<VersionsPage />} />
           <Route path="print" element={<PrintPage />} />

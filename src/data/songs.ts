@@ -1,4 +1,5 @@
 import { db } from './db'
+import { byPlace, moveMarks, wordStart, type ChordMark } from '../words/chordMarks'
 import type { Section, Song } from './types'
 
 export const DEFAULT_SECTIONS = ['Intro', 'Verse 1', 'Pre-Chorus', 'Chorus', 'Verse 2', 'Bridge', 'Outro']
@@ -99,17 +100,71 @@ export async function addSection(songId: string, name: string, lyrics = ''): Pro
   })
 }
 
+/** Where the chords were for recent wordings, so undoing a big cut puts each one back exactly. */
+const placesSeen = new Map<string, ChordMark[]>()
+
+function chordsFor(section: Section, lyrics: string): ChordMark[] {
+  const now = section.chords ?? []
+  placesSeen.set(`${section.id}|${section.lyrics}`, now)
+  if (placesSeen.size > 400) placesSeen.delete(placesSeen.keys().next().value!)
+  const moved = moveMarks(now, section.lyrics, lyrics)
+  const seen = placesSeen.get(`${section.id}|${lyrics}`)
+  return moved.map((m) => {
+    const at = seen?.find((s) => s.id === m.id)?.at
+    return at === undefined ? m : { ...m, at }
+  })
+}
+
+/** The chords as they'd sit over wording that hasn't been saved yet. */
+export const chordsOver = (section: Section, lyrics: string) =>
+  lyrics === section.lyrics ? (section.chords ?? []) : moveMarks(section.chords ?? [], section.lyrics, lyrics)
+
 async function changeSection(id: string, changes: Partial<Section>) {
   await db.transaction('rw', db.songs, db.sections, async () => {
     const section = await db.sections.get(id)
     if (!section) throw new Error('That section no longer exists.')
-    await db.sections.update(id, { ...changes, updatedAt: Date.now() })
+    // However the words change, the chords move with them in the same write.
+    const chords = changes.lyrics !== undefined && !changes.chords && section.chords?.length ? { chords: chordsFor(section, changes.lyrics) } : {}
+    await db.sections.update(id, { ...chords, ...changes, updatedAt: Date.now() })
     await updateSong(section.songId, {})
   })
 }
 
 export const updateSection = (id: string, changes: Partial<Pick<Section, 'name' | 'lyrics'>>) =>
   changeSection(id, changes)
+
+export const setSectionProgression = (id: string, progressionId: string | null) => changeSection(id, { progressionId })
+
+async function editChords(id: string, edit: (chords: ChordMark[], section: Section) => ChordMark[]) {
+  await db.transaction('rw', db.songs, db.sections, async () => {
+    const section = await db.sections.get(id)
+    if (!section) throw new Error('That section no longer exists.')
+    await changeSection(id, { chords: edit(section.chords ?? [], section).sort(byPlace) })
+  })
+}
+
+/** Puts a chord over the word at a spot. A chord already there is replaced. */
+export async function placeChord(sectionId: string, chord: string, near: number): Promise<string> {
+  const id = crypto.randomUUID()
+  await editChords(sectionId, (chords, { lyrics }) => {
+    const at = wordStart(lyrics, Math.min(near, lyrics.length))
+    return [...chords.filter((c) => c.at !== at), { id, chord, at }]
+  })
+  return id
+}
+export const changeChord = (sectionId: string, markId: string, chord: string) =>
+  editChords(sectionId, (chords) => chords.map((c) => (c.id === markId ? { ...c, chord } : c)))
+export const removeChord = (sectionId: string, markId: string) => editChords(sectionId, (chords) => chords.filter((c) => c.id !== markId))
+
+/** Moves a chord to the word before or after. */
+export const shiftChord = (sectionId: string, markId: string, by: -1 | 1) =>
+  editChords(sectionId, (chords, { lyrics }) => {
+    const mark = chords.find((c) => c.id === markId)
+    if (!mark) return chords
+    const spots = [...lyrics.matchAll(/(?<![^\s-])[^\s-]/g)].map((m) => m.index)
+    const next = by > 0 ? spots.find((s) => s > mark.at) : spots.findLast((s) => s < mark.at)
+    return next === undefined ? chords : chords.map((c) => (c === mark ? { ...c, at: next } : c))
+  })
 
 export const removeSection = (id: string) => changeSection(id, { deletedAt: Date.now() })
 

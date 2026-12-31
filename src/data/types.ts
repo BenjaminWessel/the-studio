@@ -1,3 +1,5 @@
+import type { ChordMark } from '../words/chordMarks'
+
 export const SONG_STATUSES = ['idea', 'writing', 'developing', 'recording', 'finished'] as const
 export type SongStatus = (typeof SONG_STATUSES)[number]
 
@@ -29,6 +31,10 @@ export interface Section {
   name: string
   order: number
   lyrics: string
+  /** Chords above the words. They're the shapes you play, before any capo. Missing on older sections. */
+  chords?: ChordMark[]
+  /** The progression this section uses, if one is picked. */
+  progressionId?: string | null
   createdAt: number
   updatedAt: number
   deletedAt: number | null
@@ -43,6 +49,24 @@ export interface Snapshot {
   createdAt: number
   song: Song
   sections: Section[]
+  /** Missing on versions saved before the studio had progressions. */
+  progressions?: Progression[]
+}
+
+/** A run of chords. It belongs to a song, or to none yet. */
+export interface Progression {
+  id: string
+  songId: string | null
+  name: string
+  /** Chord names are the shapes you play, before any capo. */
+  chords: { id: string; chord: string; beats: number }[]
+  /** Used while it has no song. In a song, the song's own speed, tuning and capo count. */
+  bpm: number
+  tuningId: string
+  capo: number
+  createdAt: number
+  updatedAt: number
+  deletedAt: number | null
 }
 
 /** Loose lines that don't belong to a song yet. */

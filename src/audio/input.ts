@@ -15,6 +15,8 @@ export interface AudioBlock {
   samples: Float32Array
   /** Position of the first sample on the shared audio clock. */
   frame: number
+  /** The first block after a pause, so the jump in time before it is meant. */
+  resumed?: boolean
 }
 
 export interface MicListeners {

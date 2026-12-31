@@ -9,7 +9,7 @@ import type { LyricTools } from './LyricField'
 import { RhymePanel } from './RhymePanel'
 import { usePronunciations } from './usePronunciations'
 
-function Toggle({ name, on, children }: { name: string; on: boolean; children: ReactNode }) {
+export function Toggle({ name, on, children }: { name: string; on: boolean; children: ReactNode }) {
   return (
     <button
       type="button" aria-pressed={on} className={`btn ${on ? 'border-amber bg-raised text-amber' : ''}`}
@@ -31,10 +31,13 @@ function UndoButtons({ draft }: { draft: Draft }) {
 }
 
 /** The page, its tools and the rhyme finder. The same for songs and loose ideas. */
-export function Writer({ text, controls, children }: {
+export function Writer({ text, controls, bar, onCursor, children }: {
   /** Everything written so far, for spotting repeated words. */
   text: string
   controls?: ReactNode
+  /** Extra tools that stay in view while writing. */
+  bar?: ReactNode
+  onCursor?: LyricTools['onCursor']
   children: (tools: LyricTools) => ReactNode
 }) {
   const beginner = useBeginnerMode()
@@ -48,7 +51,7 @@ export function Writer({ text, controls, children }: {
   const [query, setQuery] = useState('')
 
   const tools: LyricTools = {
-    dictionary: state.dictionary, syllables, repeated,
+    dictionary: state.dictionary, syllables, repeated, ...(onCursor ? { onCursor } : {}),
     onActive: setActive,
     onWord: (word, chosen) => {
       setAtCursor(word)
@@ -64,6 +67,7 @@ export function Writer({ text, controls, children }: {
         <Toggle name="writer.rhymes" on={rhymes}>Rhymes</Toggle>
         {active && <UndoButtons draft={active} />}
       </div>
+      {bar}
       <div className={`mt-6 grid items-start gap-8 ${rhymes ? 'lg:grid-cols-[minmax(0,1fr)_20rem]' : ''}`}>
         <div className="mx-auto w-full max-w-3xl">
           {beginner && syllables && (

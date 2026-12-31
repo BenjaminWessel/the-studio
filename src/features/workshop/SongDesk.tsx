@@ -9,7 +9,7 @@ interface OnTheDesk {
   sections: Section[]
 }
 
-const TABS = [['', 'Write'], ['order', 'Order'], ['versions', 'Versions'], ['print', 'Print and export']] as const
+const TABS = [['', 'Write'], ['chords', 'Chords'], ['melody', 'Melody'], ['order', 'Order'], ['versions', 'Versions'], ['print', 'Print and export']] as const
 
 /** Loads one song for the writing, order, versions and print pages. */
 export function SongDesk() {

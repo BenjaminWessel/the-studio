@@ -1,9 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useSyncExternalStore } from 'react'
+import { TUNINGS, type Tuning } from '../music/tunings'
 import { backupIsOverdue } from './backup'
 import { getDraft } from './drafts'
 import { getBeginnerMode, getLastBackupAt, getSetting } from './settings'
 import { getIdea, listIdeas, listTrashedIdeas } from './ideas'
+import { getProgression, listProgressions, listSongProgressions, listTrashedProgressions } from './progressions'
 import { listSnapshots } from './snapshots'
 import { getSong, listRemovedSections, listSections, listSongs, listTrashedSongs, recentlyOpened, searchSongs } from './songs'
 import { listTracks } from './tracks'
@@ -24,6 +26,10 @@ export const useIdeas = () => useLiveQuery(listIdeas)
 export const useTrashedIdeas = () => useLiveQuery(listTrashedIdeas)
 export const useStructures = (songId: string) => useLiveQuery(() => listStructures(songId), [songId])
 export const useTracks = (songId: string) => useLiveQuery(() => listTracks(songId), [songId])
+export const useProgression = (id: string | null) => useLiveQuery(() => (id ? getProgression(id) : null), [id])
+export const useProgressions = () => useLiveQuery(listProgressions)
+export const useSongProgressions = (songId: string) => useLiveQuery(() => listSongProgressions(songId), [songId])
+export const useTrashedProgressions = () => useLiveQuery(listTrashedProgressions)
 export const useSetting = <T,>(key: string, fallback: T): T => useLiveQuery(() => getSetting(key, fallback), [key]) ?? fallback
 export const useTake = (id: string | null) => useLiveQuery(() => (id ? getTake(id) : null), [id])
 export const useTakes = () => useLiveQuery(listTakes)
@@ -42,3 +48,6 @@ export function useDraft(key: string, stored: string, save: (value: string) => P
   useEffect(() => () => void draft.flush(), [draft])
   return { value, draft, onChange: (v: string) => draft.type(v), onBlur: () => void draft.flush() }
 }
+
+/** Every tuning on offer. */
+export const useTunings = (): readonly Tuning[] => TUNINGS

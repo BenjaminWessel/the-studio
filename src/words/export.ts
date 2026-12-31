@@ -4,10 +4,10 @@ export interface ExportSection {
 }
 
 /** Sections with words in them, in the order given. */
-export const withWords = (sections: ExportSection[]) => sections.filter((s) => s.lyrics.trim())
+export const withWords = <T extends ExportSection>(sections: T[]) => sections.filter((s) => s.lyrics.trim())
 
-export const lyricsAsText = (title: string, sections: ExportSection[], names: boolean) =>
-  [title, ...withWords(sections).map((s) => `${names ? `[${s.name}]\n` : ''}${s.lyrics.trimEnd()}`)].join('\n\n') + '\n'
+export const lyricsAsText = (title: string, sections: ExportSection[], names: boolean, note = '') =>
+  [title, ...(note ? [note] : []), ...withWords(sections).map((s) => `${names ? `[${s.name}]\n` : ''}${s.lyrics.trimEnd()}`)].join('\n\n') + '\n'
 
 /** A file name Windows and Mac both accept. */
 export const fileName = (title: string) =>

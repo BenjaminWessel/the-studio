@@ -17,13 +17,19 @@ class Recorder extends AudioWorkletProcessor {
     this.peak = 0
     this.sinceLevel = 0
     this.expected = -1
+    this.resumed = false
     this.port.onmessage = ({ data }) => {
       if (data.type === 'start') {
         this.startFrame = data.atFrame ?? 0
         this.filled = 0
         this.state = 'on'
-      } else if (data.type === 'pause' && this.state === 'on') this.state = 'paused'
-      else if (data.type === 'resume' && this.state === 'paused') this.state = 'on'
+      } else if (data.type === 'pause' && this.state === 'on') {
+        this.send()
+        this.state = 'paused'
+      } else if (data.type === 'resume' && this.state === 'paused') {
+        this.state = 'on'
+        this.resumed = true
+      }
       else if (data.type === 'stop') {
         this.send()
         this.state = 'idle'
@@ -35,7 +41,8 @@ class Recorder extends AudioWorkletProcessor {
   send() {
     if (this.filled === 0) return
     const samples = this.block.slice(0, this.filled)
-    this.port.postMessage({ type: 'audio', samples, frame: this.blockFrame }, [samples.buffer])
+    this.port.postMessage({ type: 'audio', samples, frame: this.blockFrame, resumed: this.resumed }, [samples.buffer])
+    this.resumed = false
     this.filled = 0
   }
 

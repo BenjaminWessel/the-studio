@@ -4,9 +4,10 @@ import { songTitle } from '../../components/format'
 import { NextStep } from '../../components/NextStep'
 import { attempt } from '../../components/notices'
 import { SaveStatus } from '../../components/SaveStatus'
-import { useDraft, useSections, useSnapshots, useSong, useSongTakes } from '../../data/hooks'
+import { useDraft, useSections, useSnapshots, useSong, useSongProgressions, useSongTakes } from '../../data/hooks'
 import { markOpened, untrashSong, updateSong } from '../../data/songs'
 import type { Song } from '../../data/types'
+import { sounding } from '../../music/chords'
 import { TakeList } from '../recording/TakeList'
 import { SongDetailsPanel } from './SongDetailsPanel'
 import { SectionList } from './SectionList'
@@ -48,6 +49,7 @@ function OpenSong({ song }: { song: Song }) {
   const sections = useSections(song.id)
   const versions = useSnapshots(song.id)
   const takes = useSongTakes(song.id)
+  const progressions = useSongProgressions(song.id)
   const hasLyrics = sections?.some((s) => s.lyrics.trim())
 
   return (
@@ -74,6 +76,23 @@ function OpenSong({ song }: { song: Song }) {
       <div className="mt-8 grid items-start gap-10 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div>
           <SectionList songId={song.id} sections={sections ?? []} />
+          <section aria-labelledby="chords-heading" className="mt-12">
+            <h2 id="chords-heading" className="text-3xl">Chords</h2>
+            {progressions?.length === 0 && <p className="mt-2 text-dust">No progressions for this song yet.</p>}
+            <ul className="mt-3 space-y-2">
+              {progressions?.map((p) => (
+                <li key={p.id}>
+                  <span className="text-dust">{p.name}: </span>
+                  <span className="font-semibold">{p.chords.map((c) => c.chord).join('  ') || 'empty'}</span>
+                  {song.capo > 0 && p.chords.length > 0 && <span className="text-dust"> (sounds as {p.chords.map((c) => sounding(c.chord, song.capo)).join('  ')})</span>}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Link to={`/workshop/${song.id}/chords`} className="btn">Work on the chords</Link>
+              <Link to={`/workshop/${song.id}/melody`} className="btn">Melody ideas</Link>
+            </div>
+          </section>
           <section aria-labelledby="recordings-heading" className="mt-12">
             <h2 id="recordings-heading" className="text-3xl">Recordings</h2>
             {takes?.length === 0 && <p className="mt-2 text-dust">None for this song yet.</p>}

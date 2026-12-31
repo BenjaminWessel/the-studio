@@ -10,10 +10,10 @@ import { TAKE_KINDS, type Take, type TakeKind } from '../../data/types'
 import { fileName } from '../../words/export'
 import { useTakePlayer } from './useTakePlayer'
 
-export function TakeList({ takes, showSong, action }: { takes: Take[]; showSong?: boolean; action?: (take: Take) => ReactNode }) {
+export function TakeList({ takes, showSong, action, below }: { takes: Take[]; showSong?: boolean; action?: (take: Take) => ReactNode; below?: (take: Take) => ReactNode }) {
   return (
     <ul className="mt-4 space-y-3">
-      {takes.map((t) => <TakeRow key={t.id} take={t} showSong={showSong} action={action?.(t)} />)}
+      {takes.map((t) => <TakeRow key={t.id} take={t} showSong={showSong} action={action?.(t)} below={below?.(t)} />)}
     </ul>
   )
 }
@@ -21,7 +21,7 @@ export function TakeList({ takes, showSong, action }: { takes: Take[]; showSong?
 export const exportTake = (take: Take) =>
   attempt('Making the WAV file', async () => download(await takeToWav(take), 'audio/wav', `${fileName(take.name)}.wav`))
 
-function TakeRow({ take, showSong, action }: { take: Take; showSong?: boolean; action?: ReactNode }) {
+function TakeRow({ take, showSong, action, below }: { take: Take; showSong?: boolean; action?: ReactNode; below?: ReactNode }) {
   const player = useTakePlayer(take)
   const songs = useSongs()
   const [editing, setEditing] = useState(false)
@@ -61,7 +61,8 @@ function TakeRow({ take, showSong, action }: { take: Take; showSong?: boolean; a
         className="mt-3 h-16" peaks={take.peaks} seconds={seconds} getPosition={player.position} playing={player.playing}
         onSeek={player.seek} label={`Position in ${take.name}`}
       />
-      {take.notes && <p className="mt-2 text-sm whitespace-pre-line text-dust">{take.notes}</p>}
+      {below}
+      {!below && take.notes && <p className="mt-2 text-sm whitespace-pre-line text-dust">{take.notes}</p>}
       {take.hasGaps && <p className="mt-2 text-sm text-alarm">Your computer struggled during this one, so listen for clicks or skips. Closing other programs helps.</p>}
       {editing && <EditTake take={take} onClose={() => setEditing(false)} />}
       {deleting && (

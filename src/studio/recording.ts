@@ -12,7 +12,7 @@ export class Recording {
   private readonly mic: MicInput
   private readonly writer: TakeWriter
   private gaps = false
-  /** Which frame of the audio clock should come next. Unknown at first and after a pause. */
+  /** Which frame of the audio clock should come next. Unknown until sound arrives. */
   private nextFrame: number | null = null
   private release: () => void = () => {}
   private wakeLock: WakeLockSentinel | null = null
@@ -33,8 +33,8 @@ export class Recording {
     // Held until the take is finished, so other tabs know it isn't an abandoned one.
     void navigator.locks?.request(lockName(takeId), () => new Promise<void>((done) => { r.release = done }))
     mic.listeners = {
-      onBlock: ({ samples, frame }) => {
-        r.fillTo(frame)
+      onBlock: ({ samples, frame, resumed }) => {
+        if (!resumed) r.fillTo(frame)
         r.writer.add(samples)
         r.nextFrame = frame + samples.length
       },
@@ -78,7 +78,6 @@ export class Recording {
   }
   resume() {
     this.paused = false
-    this.nextFrame = null
     this.mic.resume()
   }
 

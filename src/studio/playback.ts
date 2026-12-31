@@ -1,12 +1,15 @@
 import type { MixTrack } from '../audio/mix'
-import { Player } from '../audio/player'
 import { readSamples } from '../data/takes'
 import type { Take } from '../data/types'
 
-let current: Player | null = null
+interface Playable {
+  pause(): void
+  stop(): void
+}
+let current: Playable | null = null
 
 /** Only one thing plays at a time. Starting another stops the first. */
-export function claimPlayback(player: Player) {
+export function claimPlayback(player: Playable) {
   if (current !== player) current?.pause()
   current = player
 }

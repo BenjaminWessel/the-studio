@@ -118,7 +118,8 @@ test('backups made in phase 1 still restore', async () => {
   delete files['structures.json']
   delete files['takes.json']
   delete files['tracks.json']
-  files['manifest.json'] = strToU8(strFromU8(files['manifest.json']!).replace('"format": 3', '"format": 1'))
+  delete files['progressions.json']
+  files['manifest.json'] = strToU8(strFromU8(files['manifest.json']!).replace(/"format": \d+/, '"format": 1'))
   const before = await lyricsOf(song)
   await wipe()
   expect(await restoreBackup(await readBackup(new Blob([zipSync(files)])))).toMatchObject({ added: 1 })

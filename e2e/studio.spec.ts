@@ -162,16 +162,16 @@ test('two open tabs stay in step', async ({ page, context }) => {
 
 // eslint-disable-next-line no-empty-pattern
 test('songs survive closing the browser and restarting the server, and the app opens offline', async ({}, info) => {
-  const url = 'http://localhost:4322/'
+  const url = 'http://localhost:4323/'
   const serve = async () => {
-    const child = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', '4322', '--bypass-lock'], { stdio: 'ignore' })
+    const child = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', '4323', '--bypass-lock'], { stdio: 'ignore' })
     await expect.poll(() => fetch(url).then((r) => r.ok, () => false)).toBe(true)
     return async () => {
       child.kill('SIGKILL') // An open browser would hold up a gentle stop.
       await once(child, 'exit')
     }
   }
-  const open = () => chromium.launchPersistentContext(info.outputPath('profile'), { channel: process.env.PLAYWRIGHT_CHANNEL })
+  const open = () => chromium.launchPersistentContext(info.outputPath('profile'), { channel: process.env.PLAYWRIGHT_CHANNEL ?? 'chromium' })
   let stop = await serve()
   let browser = await open()
   let page = await browser.newPage()
