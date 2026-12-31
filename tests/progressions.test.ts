@@ -182,3 +182,16 @@ test('a version 3 database gains progressions and keeps everything', async () =>
   expect(await now.progressions.count()).toBe(0)
   now.close()
 })
+
+test('custom tunings and learning progress survive a backup, and progress never goes backwards', async () => {
+  const { createTuning } = await import('../src/data/tunings')
+  await Promise.all(db.tables.map((t) => t.clear()))
+  const id = await createTuning('Porch', ['C2', 'A2', 'D3', 'G3', 'B3', 'E4'])
+  await db.progress.add({ id: 'lesson', doneAt: 5, tries: 2, right: 1, updatedAt: 5 })
+  const contents = await readBackup((await createBackup()).blob)
+  await Promise.all(db.tables.map((t) => t.clear()))
+  await db.progress.add({ id: 'lesson', doneAt: null, tries: 9, right: 7, updatedAt: 9 })
+  await restoreBackup(contents)
+  expect(await db.tunings.get(id)).toMatchObject({ name: 'Porch', notes: ['C2', 'A2', 'D3', 'G3', 'B3', 'E4'] })
+  expect(await db.progress.get('lesson')).toMatchObject({ doneAt: 5, tries: 9, right: 7 })
+})

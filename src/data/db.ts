@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie'
-import type { Chunk, Idea, Progression, Section, Setting, Snapshot, Song, Structure, Take, Track } from './types'
+import type { Chunk, CustomTuning, Idea, Progress, Progression, Section, Setting, Snapshot, Song, Structure, Take, Track } from './types'
 
 export const DB_NAME = 'the-studio'
 
@@ -17,6 +17,8 @@ export class StudioDB extends Dexie {
   chunks!: Table<Chunk, [string, number]>
   tracks!: Table<Track, string>
   progressions!: Table<Progression, string>
+  tunings!: Table<CustomTuning, string>
+  progress!: Table<Progress, string>
   settings!: Table<Setting, string>
 
   constructor(name = DB_NAME) {
@@ -40,6 +42,8 @@ export class StudioDB extends Dexie {
     })
     // Phase 5: chord progressions. Sections gain optional chord fields, which need no rewrite.
     this.version(4).stores({ progressions: 'id, songId, updatedAt' })
+    // Phase 6 and 7: custom tunings and lesson progress.
+    this.version(5).stores({ tunings: 'id', progress: 'id' })
   }
 }
 

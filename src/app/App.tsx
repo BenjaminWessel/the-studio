@@ -4,6 +4,10 @@ import { ProgressionPage, ProgressionsPage } from '../features/chords/Progressio
 import { SongChordsPage } from '../features/chords/SongChordsPage'
 import { GlossaryPage } from '../features/glossary/GlossaryPage'
 import { HomePage } from '../features/home/HomePage'
+import { GuitarPage } from '../features/instruments/GuitarPage'
+import { HarmonicaPage } from '../features/instruments/HarmonicaPage'
+import { InstrumentTabs } from '../features/instruments/InstrumentTabs'
+import { TunerPage } from '../features/instruments/TunerPage'
 import { LaterPage } from '../features/later/LaterPage'
 import { NotFoundPage } from '../features/later/NotFoundPage'
 import { RecordingPage } from '../features/recording/RecordingPage'
@@ -35,6 +39,11 @@ export function App() {
           <Route path="recording" element={<RecordingPage />} />
           <Route path="recording/:songId" element={<SessionPage />} />
           <Route path="workshop" element={<WorkshopPage />} />
+          <Route path="instruments" element={<InstrumentTabs />}>
+            <Route index element={<GuitarPage />} />
+            <Route path="tuner" element={<TunerPage />} />
+            <Route path="harmonica" element={<HarmonicaPage />} />
+          </Route>
           <Route path="storage" element={<StoragePage />} />
           <Route path="words" element={<GlossaryPage />} />
           {ROOMS.filter((r) => r.later).map((r) => (

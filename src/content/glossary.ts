@@ -22,6 +22,8 @@ export const GLOSSARY = {
   chord: { name: 'Chord', text: 'Three or more notes played together. On guitar, one shape of your hand makes one chord.' },
   progression: { name: 'Chord progression', text: 'A run of chords in a set order, such as G, C, G, D. Most songs repeat one or two of them.' },
   beat: { name: 'Beat', text: 'The steady pulse you tap your foot to.' },
+  barre: { name: 'Barre chord', text: 'A chord where one finger presses several strings at once, like a capo made of finger. Say “bar”.' },
+  octave: { name: 'Octave', text: 'The distance from one note up to the next note with the same name. C4 and C5 are both C, an octave apart.' },
   metronome: { name: 'Metronome', text: 'A steady click that keeps you in time. Musicians often call it “the click”.' },
   countIn: { name: 'Count-in', text: 'Clicks before the recording starts, so you know when to come in. Like counting “1, 2, 3, 4” out loud.' },
   tapTempo: { name: 'Tap tempo', text: 'Tap along at the speed you feel, and the studio works out the BPM.' },

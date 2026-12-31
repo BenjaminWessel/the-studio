@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ConfirmDialog } from '../../components/Dialog'
 import { attempt, notify } from '../../components/notices'
+import { TuningSelect } from '../../components/TuningSelect'
 import { Slider } from '../../components/Slider'
 import { trackWrite } from '../../data/drafts'
 import { useDraft, useTunings } from '../../data/hooks'
@@ -100,9 +101,7 @@ export function ProgressionEditor({ progression: p, song, songs }: { progression
           <>
             <label>
               <span className="mb-1 block text-sm text-dust">Tuning</span>
-              <select aria-label="Tuning" className="field" value={setup.tuning.id} onChange={(e) => edit('Changing the tuning', () => updateProgression(p.id, { tuningId: e.target.value }))}>
-                {tunings.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-              </select>
+              <TuningSelect value={p.tuningId} onChange={(tuningId) => edit('Changing the tuning', () => updateProgression(p.id, { tuningId }))} />
             </label>
             <label>
               <span className="mb-1 block text-sm text-dust">Capo</span>

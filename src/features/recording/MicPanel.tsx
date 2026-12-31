@@ -52,7 +52,7 @@ export function LevelMeter({ mic }: { mic: MicInput }) {
 }
 
 /** Turning the microphone on, choosing which one, and checking it works. */
-export function MicPanel() {
+export function MicPanel({ simple }: { simple?: boolean } = {}) {
   const { mic, opening, problem, lost, devices } = useMic()
   const busy = useRecorder((s) => s.phase !== 'idle')
   useEffect(() => () => {
@@ -95,7 +95,7 @@ export function MicPanel() {
               Look for “audio enhancements” in your computer’s sound settings and turn them off, or try another microphone.
             </p>
           )}
-          <MicTest key={mic.deviceId} mic={mic} disabled={busy} />
+          {!simple && <MicTest key={mic.deviceId} mic={mic} disabled={busy} />}
         </div>
       )}
     </section>

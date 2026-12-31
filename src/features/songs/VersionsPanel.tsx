@@ -3,10 +3,10 @@ import { Dialog } from '../../components/Dialog'
 import { formatDate, songTitle, STATUS_NAMES } from '../../components/format'
 import { attempt, notify } from '../../components/notices'
 import { Term } from '../../components/Term'
+import { useTunings } from '../../data/hooks'
 import { flushDrafts, trackWrite } from '../../data/drafts'
 import { restoreSnapshot, takeSnapshot } from '../../data/snapshots'
 import type { Snapshot } from '../../data/types'
-import { findTuning } from '../../music/tunings'
 
 /** Versions are taken from the database, so the latest typing has to be in it first. */
 async function saveTypingFirst() {
@@ -62,10 +62,11 @@ export function VersionsPanel({ songId, versions }: { songId: string; versions: 
 }
 
 function VersionDialog({ version, onClose, onRestore }: { version: Snapshot; onClose: () => void; onRestore: () => void }) {
+  const tuning = useTunings().find((t) => t.id === version.song.tuningId)
   const { song, sections } = version
   const facts = [
     STATUS_NAMES[song.status], song.key && `key of ${song.key}`, song.bpm && `${song.bpm} BPM`, song.timeSignature,
-    findTuning(song.tuningId)?.name && `${findTuning(song.tuningId)!.name} tuning`, song.capo > 0 && `capo ${song.capo}`,
+    tuning && `${tuning.name} tuning`, song.capo > 0 && `capo ${song.capo}`,
   ].filter(Boolean)
   return (
     <Dialog title={version.name} onClose={onClose} wide>

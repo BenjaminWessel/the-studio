@@ -77,14 +77,14 @@ export function MetronomePanel({ bpm, timeSignature, onChange, busy, hasTracks }
           <input type="checkbox" className="size-5 accent-amber" disabled={busy} checked={on} onChange={(e) => save('clickOn', e.target.checked)} />
           Click along while playing and recording
         </label>
-        <label className="block">
+        <div className="block">
           <span className="mb-1 block text-sm text-dust"><Term id="countIn">Count-in</Term> before recording</span>
           <select aria-label="Count-in before recording" className="field" disabled={busy} value={countIn} onChange={(e) => save('countIn', Number(e.target.value))}>
             <option value={0}>None</option>
             <option value={1}>1 bar</option>
             <option value={2}>2 bars</option>
           </select>
-        </label>
+        </div>
         <p className="text-sm text-dust">The click goes only to your ears. It’s never part of a recording or an exported mix.</p>
       </div>
     </section>

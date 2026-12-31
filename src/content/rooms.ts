@@ -9,14 +9,7 @@ export const ROOMS: readonly Room[] = [
   { path: '/', name: 'Studio Home' },
   { path: '/songs', name: 'My Songs' },
   { path: '/recording', name: 'Recording Room' },
-  {
-    path: '/instruments', name: 'Instrument Room',
-    later: {
-      phase: 6,
-      plan: 'This is where you’ll find a guitar fretboard you can click, chord diagrams, a guitar tuner and a map of your C harmonica.',
-      meanwhile: 'You can already note the tuning and capo for each song in My Songs.',
-    },
-  },
+  { path: '/instruments', name: 'Instrument Room' },
   {
     path: '/theory', name: 'Music Theory',
     later: {

@@ -130,7 +130,7 @@ test('a file that is not a backup is refused kindly', async ({ page }) => {
 
 test('every room opens, and unbuilt ones say so', async ({ page }) => {
   await page.goto('/')
-  for (const name of ['Instrument Room', 'Music Theory', 'My Library', 'Learning Center']) {
+  for (const name of ['Music Theory', 'My Library', 'Learning Center']) {
     await page.getByRole('navigation').getByRole('link', { name }).click()
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
     await expect(page.getByText(/Coming in a later phase/)).toBeVisible()

@@ -3,13 +3,13 @@ import { db } from './db'
 import { getLastBackupAt, setSetting } from './settings'
 import { chunkCount, clearOrphanSound, readChunk, TAKE_BYTES_PER_FRAME } from './takes'
 import {
-  MAX_CAPO, SONG_STATUSES, TAKE_KINDS, type Idea, type Progression, type Section, type Setting, type Snapshot, type Song, type Structure,
+  MAX_CAPO, SONG_STATUSES, TAKE_KINDS, type CustomTuning, type Idea, type Progress, type Progression, type Section, type Setting, type Snapshot, type Song, type Structure,
   type Take, type Track,
 } from './types'
 import { ZipReader, ZipWriter } from './zip'
 
-/** 1: songs, sections, versions, settings. 2: adds ideas and structures. 3: adds recordings and tracks. 4: adds chords and progressions. */
-const FORMAT = 4
+/** 1: songs, sections, versions, settings. 2: adds ideas and structures. 3: adds recordings and tracks. 4: adds chords and progressions. 5: adds tunings and lesson progress. */
+const FORMAT = 5
 const WEEK = 7 * 24 * 60 * 60 * 1000
 /** Plain zip files stop at 4 GB. */
 const MAX_BYTES = 3.9e9
@@ -26,6 +26,8 @@ export interface BackupContents {
   takes: Take[]
   tracks: Track[]
   progressions: Progression[]
+  tunings: CustomTuning[]
+  progress: Progress[]
   settings: Setting[]
   /** The sound for each take, still inside the backup file. */
   audio: Map<string, Blob>
@@ -66,6 +68,8 @@ export async function createBackup(): Promise<{ blob: Blob; filename: string; cr
         'takes.json': takes.map((t) => ({ ...t, peaks: toBase64(t.peaks) })),
         'tracks.json': await db.tracks.toArray(),
         'progressions.json': await db.progressions.toArray(),
+        'tunings.json': await db.tunings.toArray(),
+        'progress.json': await db.progress.toArray(),
         'settings.json': (await db.settings.toArray()).filter((s) => !isLocal(s.key)),
       },
     }
@@ -124,6 +128,13 @@ const progressionOk = (v: unknown): v is Progression =>
   isRow(v) && isId(v.id) && [v.name, v.tuningId].every(isStr) && orNull(isStr)(v.songId) && chordsOk(v.chords) &&
   (v.chords as Row[]).every((c) => isNum(c.beats) && (c.beats as number) > 0) && [v.bpm, v.capo, v.createdAt, v.updatedAt].every(isNum) &&
   (v.bpm as number) > 0 && orNull(isNum)(v.deletedAt)
+
+const tuningOk = (v: unknown): v is CustomTuning =>
+  isRow(v) && isId(v.id) && isStr(v.name) && Array.isArray(v.notes) && v.notes.length === 6 && v.notes.every((n) => isStr(n) && /^[A-G][#b]?\d$/.test(n as string)) &&
+  [v.createdAt, v.updatedAt].every(isNum) && orNull(isNum)(v.deletedAt)
+
+const progressOk = (v: unknown): v is Progress =>
+  isRow(v) && isId(v.id) && orNull(isNum)(v.doneAt) && [v.tries, v.right, v.updatedAt].every(isNum)
 
 const snapshotOk = (v: unknown): v is Snapshot =>
   isRow(v) && isId(v.id) && [v.songId, v.name].every(isStr) && isNum(v.createdAt) &&
@@ -194,6 +205,8 @@ export async function readBackup(file: Blob): Promise<BackupContents> {
     takes: (await list(3, 'takes.json', takeOk)).map((t) => ({ ...t, peaks: fromBase64(t.peaks) })),
     tracks: await list(3, 'tracks.json', trackOk),
     progressions: await list(4, 'progressions.json', progressionOk),
+    tunings: await list(5, 'tunings.json', tuningOk),
+    progress: await list(5, 'progress.json', progressOk),
     settings: await list(1, 'settings.json', settingOk),
     audio: new Map(),
   }
@@ -356,6 +369,17 @@ export async function restoreBackup(contents: BackupContents): Promise<RestoreRe
       await db.ideas.bulkAdd(ideas)
       await db.takes.bulkAdd(looseTakes)
       await db.progressions.bulkAdd(looseProgressions)
+      // Tunings never change their notes, so one that's already here is the same tuning.
+      for (const t of contents.tunings) if (!(await db.tunings.get(t.id))) await db.tunings.add(t)
+      for (const p of contents.progress) {
+        const here = await db.progress.get(p.id)
+        // Learning only adds up: keep whichever side got further.
+        if (!here) await db.progress.add(p)
+        else if ((here.doneAt === null && p.doneAt !== null) || p.tries > here.tries) {
+          const further = p.tries > here.tries ? p : here
+          await db.progress.put({ ...here, doneAt: here.doneAt ?? p.doneAt, tries: further.tries, right: further.right })
+        }
+      }
       for (const setting of contents.settings) {
         if (!isLocal(setting.key) && !(await db.settings.get(setting.key))) await db.settings.add(setting)
       }

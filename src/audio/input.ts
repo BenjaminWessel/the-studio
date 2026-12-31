@@ -122,6 +122,17 @@ export class MicInput {
     return () => void this.levelListeners.delete(listener)
   }
 
+  /** Hands every block to a listener until the returned function is called. */
+  listen(listeners: MicListeners): () => void {
+    this.listeners = listeners
+    this.start()
+    return () => {
+      if (this.listeners !== listeners) return
+      this.listeners = {}
+      this.stop()
+    }
+  }
+
   /** Starts copying samples, from an exact frame of the audio clock if one is given. */
   start(atFrame?: number) {
     this.node.port.postMessage({ type: 'start', atFrame })

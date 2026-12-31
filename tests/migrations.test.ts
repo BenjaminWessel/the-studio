@@ -73,3 +73,25 @@ test('recordings written by version 3 survive in the current app', async () => {
   expect(new Float32Array((await now.chunks.get(['t1', 0]))!.samples)).toEqual(samples)
   now.close()
 })
+
+// Version 4 added chord progressions. Never update this either.
+const V4 = { ...V3, progressions: 'id, songId, updatedAt' }
+
+test('progressions written by version 4 survive in the current app', async () => {
+  const old = new Dexie('migration-v4')
+  old.version(4).stores(V4)
+  const progression = {
+    id: 'g1', songId: 's1', name: 'Verse', chords: [{ id: 'c1', chord: 'G', beats: 4 }], bpm: 90, tuningId: 'standard', capo: 0,
+    createdAt: 1, updatedAt: 2, deletedAt: null,
+  }
+  await old.table('songs').add(song)
+  await old.table('progressions').add(progression)
+  old.close()
+
+  const now = new StudioDB('migration-v4')
+  expect(await now.songs.get('s1')).toMatchObject(song)
+  expect(await now.progressions.get('g1')).toMatchObject(progression)
+  expect(await now.tunings.count()).toBe(0)
+  expect(await now.progress.count()).toBe(0)
+  now.close()
+})

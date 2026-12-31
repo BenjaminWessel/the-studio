@@ -1,13 +1,14 @@
 import { useState, type ReactNode } from 'react'
 import { STATUS_NAMES } from '../../components/format'
 import { attempt } from '../../components/notices'
+import { TuningSelect } from '../../components/TuningSelect'
 import { Term } from '../../components/Term'
 import { trackWrite } from '../../data/drafts'
-import { useDraft } from '../../data/hooks'
+import { useDraft, useTunings } from '../../data/hooks'
 import { updateSong, type SongDetails } from '../../data/songs'
 import { BPM_RANGE, MAX_CAPO, SONG_STATUSES, TIME_SIGNATURES, type Song, type SongStatus } from '../../data/types'
 import { isKey, keyName, MAJOR_KEYS, MINOR_KEYS, shapeKey } from '../../music/keys'
-import { findTuning, stringNames, TUNINGS } from '../../music/tunings'
+import { stringNames } from '../../music/tunings'
 
 function Row({ id, label, children, note }: { id: string; label: ReactNode; children: ReactNode; note?: ReactNode }) {
   return (
@@ -23,7 +24,7 @@ export function SongDetailsPanel({ song }: { song: Song }) {
   const save = (changes: SongDetails) =>
     void attempt('Saving that change', () => trackWrite(() => updateSong(song.id, changes)))
   const notes = useDraft(`song:${song.id}:notes`, song.notes, (v) => updateSong(song.id, { notes: v }))
-  const tuning = findTuning(song.tuningId)
+  const tuning = useTunings().find((t) => t.id === song.tuningId)
 
   return (
     <section aria-labelledby="details-heading">
@@ -61,9 +62,7 @@ export function SongDetailsPanel({ song }: { song: Song }) {
         </div>
         <TempoField key={song.bpm} bpm={song.bpm} onSave={(bpm) => save({ bpm })} />
         <Row id="tuning" label={<Term id="tuning" />} note={tuning && <>Thickest string first: {stringNames(tuning)}</>}>
-          <select aria-labelledby="tuning-label" className="field" value={song.tuningId} onChange={(e) => save({ tuningId: e.target.value })}>
-            {TUNINGS.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
+          <TuningSelect labelledBy="tuning-label" value={song.tuningId} onChange={(tuningId) => save({ tuningId })} />
         </Row>
         <Row id="notes" label="Notes">
           <textarea

@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useSyncExternalStore } from 'react'
-import { TUNINGS, type Tuning } from '../music/tunings'
+import { TUNINGS } from '../music/tunings'
 import { backupIsOverdue } from './backup'
 import { getDraft } from './drafts'
 import { getBeginnerMode, getLastBackupAt, getSetting } from './settings'
@@ -8,6 +8,7 @@ import { getIdea, listIdeas, listTrashedIdeas } from './ideas'
 import { getProgression, listProgressions, listSongProgressions, listTrashedProgressions } from './progressions'
 import { listSnapshots } from './snapshots'
 import { getSong, listRemovedSections, listSections, listSongs, listTrashedSongs, recentlyOpened, searchSongs } from './songs'
+import { listAllTunings, type AnyTuning } from './tunings'
 import { listTracks } from './tracks'
 import { listStructures } from './structures'
 import { getTake, listInterruptedTakes, listSongTakes, listTakes, listTrashedTakes } from './takes'
@@ -49,5 +50,5 @@ export function useDraft(key: string, stored: string, save: (value: string) => P
   return { value, draft, onChange: (v: string) => draft.type(v), onBlur: () => void draft.flush() }
 }
 
-/** Every tuning on offer. */
-export const useTunings = (): readonly Tuning[] => TUNINGS
+/** Every tuning, built in and custom. Deleted ones are marked, because songs may still use them. */
+export const useTunings = (): readonly AnyTuning[] => useLiveQuery(listAllTunings) ?? TUNINGS

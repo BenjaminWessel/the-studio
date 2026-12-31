@@ -150,6 +150,28 @@ export interface Track {
   deletedAt: number | null
 }
 
+/** A tuning the user made. The notes are fixed once saved. */
+export interface CustomTuning {
+  id: string
+  name: string
+  /** Six notes with octaves, low string first. */
+  notes: string[]
+  createdAt: number
+  updatedAt: number
+  deletedAt: number | null
+}
+
+/** What has been learned: "lesson:<id>" or "drill:<id>". */
+export interface Progress {
+  id: string
+  /** When a lesson was marked done. */
+  doneAt: number | null
+  /** For practice questions. */
+  tries: number
+  right: number
+  updatedAt: number
+}
+
 export interface Setting {
   key: string
   value: unknown
