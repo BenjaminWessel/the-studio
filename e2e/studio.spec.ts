@@ -116,7 +116,7 @@ test('a backup restores into an empty browser', async ({ page, browser }, info) 
   await other.goto('/#/storage')
   await other.getByLabel('Backup file').setInputFiles(file)
   await other.getByRole('button', { name: 'Restore', exact: true }).click()
-  await expect(other.getByText('1 song or idea added.')).toBeVisible()
+  await expect(other.getByText('1 item added.')).toBeVisible()
   await other.getByRole('navigation').getByRole('link', { name: 'My Songs' }).click()
   await other.getByRole('link', { name: /Travels well/ }).click()
   await expect(lyrics(other, 'Verse 1')).toHaveValue('first line\nsecond line')
@@ -130,7 +130,7 @@ test('a file that is not a backup is refused kindly', async ({ page }) => {
 
 test('every room opens, and unbuilt ones say so', async ({ page }) => {
   await page.goto('/')
-  for (const name of ['Recording Room', 'Instrument Room', 'Music Theory', 'My Library', 'Learning Center']) {
+  for (const name of ['Instrument Room', 'Music Theory', 'My Library', 'Learning Center']) {
     await page.getByRole('navigation').getByRole('link', { name }).click()
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
     await expect(page.getByText(/Coming in a later phase/)).toBeVisible()

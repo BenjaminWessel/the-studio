@@ -8,14 +8,7 @@ export interface Room {
 export const ROOMS: readonly Room[] = [
   { path: '/', name: 'Studio Home' },
   { path: '/songs', name: 'My Songs' },
-  {
-    path: '/recording', name: 'Recording Room',
-    later: {
-      phase: 3,
-      plan: 'This is where you’ll record guitar, vocals and harmonica with your computer’s microphone, one track at a time at first and then layered together.',
-      meanwhile: 'Nothing can be recorded here yet. Use your phone to catch a tune, and keep the words in My Songs.',
-    },
-  },
+  { path: '/recording', name: 'Recording Room' },
   {
     path: '/instruments', name: 'Instrument Room',
     later: {

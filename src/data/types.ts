@@ -70,6 +70,62 @@ export interface Structure {
   updatedAt: number
 }
 
+export const TAKE_KINDS = ['guitar', 'vocal', 'harmonica', 'memo', 'other'] as const
+export type TakeKind = (typeof TAKE_KINDS)[number]
+
+/** One recording. The sound itself is in `chunks` and is never changed after it is recorded. */
+export interface Take {
+  id: string
+  songId: string | null
+  sectionId: string | null
+  trackId: string | null
+  name: string
+  kind: TakeKind
+  favorite: boolean
+  notes: string
+  sampleRate: number
+  frames: number
+  /** The loudest moment in each hundredth of a second, 0 to 255, for drawing. */
+  peaks: Uint8Array<ArrayBuffer>
+  /** Still "recording" on the next launch means the studio closed in the middle of it. */
+  state: 'recording' | 'ready'
+  device: string
+  /** Where on the song's timeline this take was started, in seconds. */
+  start: number
+  /** The measured delay to take off when placing it. The audio is left as recorded. */
+  latencyMs: number
+  /** The computer couldn't keep up at some point, so there may be a click or a skip. */
+  hasGaps: boolean
+  createdAt: number
+  updatedAt: number
+  deletedAt: number | null
+}
+
+/** About a second of sound: mono 32-bit float samples. */
+export interface Chunk {
+  takeId: string
+  index: number
+  samples: ArrayBuffer
+}
+
+/** One layer of a song, such as the guitar. It can hold several takes and plays one of them. */
+export interface Track {
+  id: string
+  songId: string
+  name: string
+  kind: TakeKind
+  order: number
+  takeId: string | null
+  volume: number
+  pan: number
+  muted: boolean
+  solo: boolean
+  nudgeMs: number
+  createdAt: number
+  updatedAt: number
+  deletedAt: number | null
+}
+
 export interface Setting {
   key: string
   value: unknown

@@ -95,7 +95,7 @@ test('backups carry ideas and orders, and never overwrite either', async () => {
   await trashIdea(await createIdea('a deleted idea'))
   const dump = () => Promise.all(db.tables.map((t) => t.toArray()))
   const before = await dump()
-  const contents = readBackup((await createBackup()).bytes)
+  const contents = await readBackup((await createBackup()).blob)
   await wipe()
   expect(await restoreBackup(contents)).toEqual({ added: 3, copied: 0, unchanged: 0 })
   expect(await dump()).toEqual(before)
@@ -113,13 +113,15 @@ test('backups carry ideas and orders, and never overwrite either', async () => {
 
 test('backups made in phase 1 still restore', async () => {
   const song = await writtenSong()
-  const files = unzipSync((await createBackup()).bytes)
+  const files = unzipSync(new Uint8Array(await (await createBackup()).blob.arrayBuffer()))
   delete files['ideas.json']
   delete files['structures.json']
-  files['manifest.json'] = strToU8(strFromU8(files['manifest.json']!).replace('"format": 2', '"format": 1'))
+  delete files['takes.json']
+  delete files['tracks.json']
+  files['manifest.json'] = strToU8(strFromU8(files['manifest.json']!).replace('"format": 3', '"format": 1'))
   const before = await lyricsOf(song)
   await wipe()
-  expect(await restoreBackup(readBackup(zipSync(files)))).toMatchObject({ added: 1 })
+  expect(await restoreBackup(await readBackup(new Blob([zipSync(files)])))).toMatchObject({ added: 1 })
   expect(await lyricsOf(song)).toEqual(before)
 })
 

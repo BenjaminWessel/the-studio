@@ -5,6 +5,7 @@ import { NoticeBar } from '../components/NoticeBar'
 import { ROOMS } from '../content/rooms'
 import { useBackupOverdue, useBeginnerMode } from '../data/hooks'
 import { setBeginnerMode } from '../data/settings'
+import { RecoveryNotice } from '../features/recording/RecoveryNotice'
 import { UpdateNotice } from './UpdateNotice'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
@@ -59,6 +60,7 @@ export function Layout() {
       </div>
       <main ref={main} tabIndex={-1} className="mx-auto w-full max-w-6xl p-4 pb-28 outline-none sm:p-8 sm:pb-28">
         <UpdateNotice />
+        <RecoveryNotice />
         <Outlet />
       </main>
       <NoticeBar />

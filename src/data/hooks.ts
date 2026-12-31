@@ -7,6 +7,7 @@ import { getIdea, listIdeas, listTrashedIdeas } from './ideas'
 import { listSnapshots } from './snapshots'
 import { getSong, listRemovedSections, listSections, listSongs, listTrashedSongs, recentlyOpened, searchSongs } from './songs'
 import { listStructures } from './structures'
+import { getTake, listInterruptedTakes, listSongTakes, listTakes, listTrashedTakes } from './takes'
 
 // Each returns undefined while loading. useSong returns null when there is no such song.
 export const useSong = (id: string) => useLiveQuery(() => getSong(id), [id])
@@ -22,6 +23,11 @@ export const useIdeas = () => useLiveQuery(listIdeas)
 export const useTrashedIdeas = () => useLiveQuery(listTrashedIdeas)
 export const useStructures = (songId: string) => useLiveQuery(() => listStructures(songId), [songId])
 export const useSetting = <T,>(key: string, fallback: T): T => useLiveQuery(() => getSetting(key, fallback), [key]) ?? fallback
+export const useTake = (id: string | null) => useLiveQuery(() => (id ? getTake(id) : null), [id])
+export const useTakes = () => useLiveQuery(listTakes)
+export const useSongTakes = (songId: string) => useLiveQuery(() => listSongTakes(songId), [songId])
+export const useTrashedTakes = () => useLiveQuery(listTrashedTakes)
+export const useInterruptedTakes = () => useLiveQuery(listInterruptedTakes)
 export const useLastBackupAt = () => useLiveQuery(getLastBackupAt)
 export const useBackupOverdue = () => useLiveQuery(() => backupIsOverdue()) ?? false
 export const useBeginnerMode = () => useLiveQuery(getBeginnerMode) ?? true

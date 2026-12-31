@@ -15,6 +15,10 @@ export const GLOSSARY = {
   syllable: { name: 'Syllable', text: 'One beat of a spoken word. “Road” has one, “guitar” has two. Lines with similar counts are easier to sing to the same tune.' },
   perfectRhyme: { name: 'Perfect rhyme', text: 'The last strong vowel and everything after it sound the same, as in “road” and “showed”.' },
   nearRhyme: { name: 'Near rhyme', text: 'The sounds are close but not the same, as in “home” and “alone”. Country and folk songs use these all the time.' },
+  take: { name: 'Take', text: 'One recording from start to stop. Every take is kept, so you can play it again and choose the best one.' },
+  waveform: { name: 'Waveform', text: 'A picture of the sound. Tall parts are loud, flat parts are quiet.' },
+  wav: { name: 'WAV', text: 'A sound file with nothing taken out. It’s bigger than an MP3, and any music program can open it.' },
+  level: { name: 'Level', text: 'How strong the sound is when it reaches the computer. Too low is noisy, too high crackles.' },
   version: { name: 'Version', text: 'A saved copy of the whole song at one moment. You can look back at it or return to it later.' },
   backup: { name: 'Backup', text: 'One file holding everything you’ve saved in The Studio. Keep it somewhere safe, away from this browser.' },
 } as const

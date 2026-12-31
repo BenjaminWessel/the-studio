@@ -1,14 +1,19 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { formatDate, songTitle } from '../../components/format'
+import { ConfirmDialog } from '../../components/Dialog'
+import { formatBytes, formatDate, formatTime, songTitle } from '../../components/format'
 import { attempt, notify } from '../../components/notices'
-import { useTrashedIdeas, useTrashedSongs } from '../../data/hooks'
+import { useTrashedIdeas, useTrashedSongs, useTrashedTakes } from '../../data/hooks'
 import { untrashIdea } from '../../data/ideas'
+import { eraseTake, takeSeconds, TAKE_BYTES_PER_FRAME, untrashTake } from '../../data/takes'
 import { untrashSong } from '../../data/songs'
-import type { Song } from '../../data/types'
+import type { Song, Take } from '../../data/types'
 
 export function TrashPage() {
   const songs = useTrashedSongs()
   const ideas = useTrashedIdeas()
+  const takes = useTrashedTakes()
+  const [erasing, setErasing] = useState<Take | null>(null)
   const bringBack = (s: Song) =>
     attempt('Bringing the song back', async () => {
       await untrashSong(s.id)
@@ -18,8 +23,8 @@ export function TrashPage() {
     <>
       <Link to="/songs" className="link">Back to My Songs</Link>
       <h1 className="mt-4 text-5xl">Trash</h1>
-      <p className="mt-2 text-dust">Deleted songs and ideas stay here until you want them back. Nothing is erased.</p>
-      {songs?.length === 0 && ideas?.length === 0 && <p className="mt-10 text-lg text-dust">The trash is empty.</p>}
+      <p className="mt-2 text-dust">Deleted things stay here until you want them back. Only recordings can be erased for good, because they take up room, and only by you.</p>
+      {songs?.length === 0 && ideas?.length === 0 && takes?.length === 0 && <p className="mt-10 text-lg text-dust">The trash is empty.</p>}
       <ul className="mt-8 divide-y divide-line">
         {songs?.map((s) => (
           <li key={s.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
@@ -31,6 +36,33 @@ export function TrashPage() {
           </li>
         ))}
       </ul>
+      {takes && takes.length > 0 && (
+        <>
+          <h2 className="mt-10 text-3xl">Recordings</h2>
+          <ul className="mt-2 divide-y divide-line">
+            {takes.map((t) => (
+              <li key={t.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
+                <div>
+                  <p className="font-semibold">{t.name}</p>
+                  <p className="text-sm text-dust">{formatTime(takeSeconds(t))}, {formatBytes(t.frames * TAKE_BYTES_PER_FRAME)}, deleted {formatDate(t.deletedAt!)}</p>
+                </div>
+                <div className="flex gap-2">
+                  <button type="button" className="btn" aria-label={`Bring back ${t.name}`} onClick={() => void attempt('Bringing it back', () => untrashTake(t.id))}>Bring back</button>
+                  <button type="button" className="btn btn-quiet" aria-label={`Erase ${t.name} forever`} onClick={() => setErasing(t)}>Erase forever</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {erasing && (
+        <ConfirmDialog
+          title={`Erase “${erasing.name}” forever?`} confirm="Erase forever" onClose={() => setErasing(null)}
+          onConfirm={() => void attempt('Erasing the recording', () => eraseTake(erasing.id))}
+        >
+          This can’t be undone. The only copy left would be in a backup you’ve already downloaded.
+        </ConfirmDialog>
+      )}
       {ideas && ideas.length > 0 && (
         <>
           <h2 className="mt-10 text-3xl">Loose ideas</h2>

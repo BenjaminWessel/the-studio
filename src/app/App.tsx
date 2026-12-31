@@ -4,6 +4,7 @@ import { GlossaryPage } from '../features/glossary/GlossaryPage'
 import { HomePage } from '../features/home/HomePage'
 import { LaterPage } from '../features/later/LaterPage'
 import { NotFoundPage } from '../features/later/NotFoundPage'
+import { RecordingPage } from '../features/recording/RecordingPage'
 import { SongPage } from '../features/songs/SongPage'
 import { SongsPage } from '../features/songs/SongsPage'
 import { TrashPage } from '../features/songs/TrashPage'
@@ -27,6 +28,7 @@ export function App() {
           <Route path="songs" element={<SongsPage />} />
           <Route path="songs/trash" element={<TrashPage />} />
           <Route path="songs/:id" element={<SongPage />} />
+          <Route path="recording" element={<RecordingPage />} />
           <Route path="workshop" element={<WorkshopPage />} />
           <Route path="storage" element={<StoragePage />} />
           <Route path="words" element={<GlossaryPage />} />

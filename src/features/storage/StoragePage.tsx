@@ -25,9 +25,17 @@ export function StoragePage() {
 
   const backUp = () =>
     attempt('Making the backup', async () => {
+      setMessage({ text: 'Making the backup. With a lot of recordings this can take a minute.' })
       if (!(await flushDrafts())) throw new Error('Unsaved text')
-      const backup = await createBackup()
-      download(backup.bytes, 'application/zip', backup.filename)
+      let backup
+      try {
+        backup = await createBackup()
+      } catch (error) {
+        setMessage(error instanceof BackupError ? { bad: true, text: error.message } : null)
+        if (error instanceof BackupError) return
+        throw error
+      }
+      download(backup.blob, 'application/zip', backup.filename)
       await recordBackup(backup.createdAt)
       setMessage({ text: `Your browser is downloading ${backup.filename}. Check that it’s in your Downloads folder, then copy it somewhere safe.` })
     })
@@ -36,7 +44,7 @@ export function StoragePage() {
     if (!file) return
     setMessage(null)
     try {
-      setPending(readBackup(new Uint8Array(await file.arrayBuffer())))
+      setPending(await readBackup(file))
     } catch (error) {
       setMessage({ bad: true, text: error instanceof BackupError ? error.message : 'That file couldn’t be opened. Nothing was restored.' })
     }
@@ -47,9 +55,9 @@ export function StoragePage() {
       await flushDrafts()
       const { added, copied, unchanged } = await restoreBackup(contents)
       const parts = [
-        added && `${count(added, 'song or idea', 'songs and ideas')} added.`,
-        copied && `${count(copied, 'song or idea', 'songs and ideas')} had changed since, so the backup’s copy was added beside yours. Copied songs are marked “(from backup)”.`,
-        unchanged && `${count(unchanged, 'song or idea', 'songs and ideas')} already matched.`,
+        added && `${count(added, 'item', 'items')} added.`,
+        copied && `${count(copied, 'item', 'items')} had changed since, so the backup’s copy was added beside yours. Copied songs are marked “(from backup)”.`,
+        unchanged && `${count(unchanged, 'item', 'items')} already matched.`,
       ].filter(Boolean)
       setMessage({ text: parts.join(' ') || 'That backup is empty.' })
       setStatus(await getStorageStatus())
@@ -63,7 +71,7 @@ export function StoragePage() {
     <div className="max-w-3xl">
       <h1 className="text-5xl">Storage and backup</h1>
       <p className="mt-3 text-lg text-dust">
-        Your songs are saved in this browser, on this computer. They aren’t online, so a <Term id="backup">backup</Term> is
+        Your songs and recordings are saved in this browser, on this computer. They aren’t online, so a <Term id="backup">backup</Term> is
         the only copy if something happens to either one.
       </p>
 
@@ -112,7 +120,7 @@ export function StoragePage() {
 
       {pending && (
         <ConfirmDialog title="Restore this backup?" confirm="Restore" onConfirm={() => void restore(pending)} onClose={() => setPending(null)}>
-          <p>Made {formatDate(pending.createdAt)}, with {count(pending.songs.length, 'song')}, {count(pending.ideas.length, 'loose idea')} and {count(pending.snapshots.length, 'saved version')}.</p>
+          <p>Made {formatDate(pending.createdAt)}, with {count(pending.songs.length, 'song')}, {count(pending.takes.length, 'recording')}, {count(pending.ideas.length, 'loose idea')} and {count(pending.snapshots.length, 'saved version')}.</p>
           <p className="mt-2">Songs you don’t have are added. If one of yours has changed since, both copies are kept.</p>
         </ConfirmDialog>
       )}

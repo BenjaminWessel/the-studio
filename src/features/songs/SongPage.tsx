@@ -4,9 +4,10 @@ import { songTitle } from '../../components/format'
 import { NextStep } from '../../components/NextStep'
 import { attempt } from '../../components/notices'
 import { SaveStatus } from '../../components/SaveStatus'
-import { useDraft, useSections, useSnapshots, useSong } from '../../data/hooks'
+import { useDraft, useSections, useSnapshots, useSong, useSongTakes } from '../../data/hooks'
 import { markOpened, untrashSong, updateSong } from '../../data/songs'
 import type { Song } from '../../data/types'
+import { TakeList } from '../recording/TakeList'
 import { SongDetailsPanel } from './SongDetailsPanel'
 import { SectionList } from './SectionList'
 import { VersionsPanel } from './VersionsPanel'
@@ -46,6 +47,7 @@ function OpenSong({ song }: { song: Song }) {
   const title = useDraft(`song:${song.id}:title`, song.title, (v) => updateSong(song.id, { title: v }))
   const sections = useSections(song.id)
   const versions = useSnapshots(song.id)
+  const takes = useSongTakes(song.id)
   const hasLyrics = sections?.some((s) => s.lyrics.trim())
 
   return (
@@ -70,7 +72,15 @@ function OpenSong({ song }: { song: Song }) {
         </div>
       )}
       <div className="mt-8 grid items-start gap-10 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <SectionList songId={song.id} sections={sections ?? []} />
+        <div>
+          <SectionList songId={song.id} sections={sections ?? []} />
+          <section aria-labelledby="recordings-heading" className="mt-12">
+            <h2 id="recordings-heading" className="text-3xl">Recordings</h2>
+            {takes?.length === 0 && <p className="mt-2 text-dust">None for this song yet.</p>}
+            <div className="mt-4"><TakeList takes={takes ?? []} /></div>
+            <Link to={`/recording?song=${song.id}`} className="btn mt-4">Record for this song</Link>
+          </section>
+        </div>
         <div className="grid gap-8 md:grid-cols-2 xl:grid-cols-1">
           <SongDetailsPanel song={song} />
           <VersionsPanel songId={song.id} versions={versions ?? []} />

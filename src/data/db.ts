@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie'
-import type { Idea, Section, Setting, Snapshot, Song, Structure } from './types'
+import type { Chunk, Idea, Section, Setting, Snapshot, Song, Structure, Take, Track } from './types'
 
 export const DB_NAME = 'the-studio'
 
@@ -13,6 +13,9 @@ export class StudioDB extends Dexie {
   snapshots!: Table<Snapshot, string>
   ideas!: Table<Idea, string>
   structures!: Table<Structure, string>
+  takes!: Table<Take, string>
+  chunks!: Table<Chunk, [string, number]>
+  tracks!: Table<Track, string>
   settings!: Table<Setting, string>
 
   constructor(name = DB_NAME) {
@@ -27,6 +30,12 @@ export class StudioDB extends Dexie {
     this.version(2).stores({
       ideas: 'id, updatedAt',
       structures: 'id, songId',
+    })
+    // Phase 3 and 4: recordings and tracks. Again only new tables.
+    this.version(3).stores({
+      takes: 'id, songId, trackId, state, updatedAt',
+      chunks: '[takeId+index]',
+      tracks: 'id, songId',
     })
   }
 }

@@ -114,9 +114,9 @@ describe('backup', () => {
     await trashSong(await writtenSong('Two'))
     await setBeginnerMode(false)
     const before = await dump()
-    const { bytes } = await createBackup()
+    const { blob } = await createBackup()
     await wipe()
-    expect(await restoreBackup(readBackup(bytes))).toEqual({ added: 2, copied: 0, unchanged: 0 })
+    expect(await restoreBackup(await readBackup(blob))).toEqual({ added: 2, copied: 0, unchanged: 0 })
     expect(await dump()).toEqual(before)
     expect(await getBeginnerMode()).toBe(false)
   })
@@ -125,12 +125,12 @@ describe('backup', () => {
     const id = await writtenSong('Mine')
     const same = await writtenSong('Same')
     const snap = await takeSnapshot(id, 'First')
-    const { bytes } = await createBackup()
+    const { blob } = await createBackup()
     const verse = (await listSections(id))[1]!
     await updateSection(verse.id, { lyrics: 'much better words' })
     const current = await lyricsOf(id)
 
-    expect(await restoreBackup(readBackup(bytes))).toEqual({ added: 0, copied: 1, unchanged: 1 })
+    expect(await restoreBackup(await readBackup(blob))).toEqual({ added: 0, copied: 1, unchanged: 1 })
     expect(await lyricsOf(id)).toEqual(current)
     const copy = (await listSongs()).find((s) => s.title === 'Mine (from backup)')!
     expect((await lyricsOf(copy.id))[1]).toEqual(['Verse 1', 'words of Verse 1'])
@@ -146,16 +146,16 @@ describe('backup', () => {
 
   test('rejects wrong, damaged and newer files without changing anything', async () => {
     const id = await writtenSong()
-    const { bytes } = await createBackup()
+    const { blob } = await createBackup()
     const zip = (o: Record<string, unknown>) => zipSync(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, strToU8(JSON.stringify(v))])))
     const manifest = { app: 'the-studio', format: 1, createdAt: 1 }
     const empty = { 'songs.json': [], 'sections.json': [], 'snapshots.json': [], 'settings.json': [] }
     for (const bad of [
-      strToU8('not a zip'), new Uint8Array(bytes.slice(0, bytes.length / 2)), zip({ 'hello.json': 1 }),
+      strToU8('not a zip'), blob.slice(0, blob.size / 2), zip({ 'hello.json': 1 }),
       zip({ 'manifest.json': manifest }), zip({ ...empty, 'manifest.json': { ...manifest, format: 99 } }),
       zip({ ...empty, 'manifest.json': manifest, 'songs.json': [{ id: 'x' }] }),
       zip({ ...empty, 'manifest.json': manifest, 'sections.json': [{ ...(await listSections(id))[0] }] }),
-    ]) expect(() => readBackup(bad)).toThrow(BackupError)
+    ]) await expect(readBackup(bad instanceof Blob ? bad : new Blob([bad as Uint8Array<ArrayBuffer>]))).rejects.toThrow(BackupError)
     expect(await listSongs()).toHaveLength(1)
   })
 
