@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './app/App'
+import { watchForInstall } from './app/install'
 import { ErrorScreen } from './app/ErrorScreen'
 import { StartupProblem } from './app/StartupProblem'
 import { openDatabase } from './data/db'
@@ -8,6 +9,7 @@ import { flushDrafts, hasUnsavedText } from './data/drafts'
 import { requestProtection } from './data/storage'
 import './index.css'
 
+watchForInstall()
 const root = createRoot(document.getElementById('root')!)
 
 document.addEventListener('visibilitychange', () => {

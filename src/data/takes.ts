@@ -5,11 +5,11 @@ import { db } from './db'
 import type { Take, TakeKind } from './types'
 
 export const KIND_NAMES: Record<TakeKind, string> = {
-  guitar: 'Guitar', vocal: 'Vocal', harmonica: 'Harmonica', memo: 'Voice memo', other: 'Other',
+  guitar: 'Guitar', vocal: 'Vocal', harmonica: 'Harmonica', memo: 'Voice memo', idea: 'Instrumental idea', other: 'Other',
 }
 
 export type NewTake = Pick<Take, 'kind' | 'sampleRate' | 'device'> &
-  Partial<Pick<Take, 'songId' | 'sectionId' | 'trackId' | 'name' | 'start' | 'latencyMs' | 'notes'>>
+  Partial<Pick<Take, 'songId' | 'sectionId' | 'trackId' | 'name' | 'start' | 'latencyMs' | 'notes' | 'channels' | 'origin'>>
 
 const allChunks = (takeId: string) => db.chunks.where('[takeId+index]').between([takeId, Dexie.minKey], [takeId, Dexie.maxKey])
 
@@ -25,6 +25,7 @@ export async function beginTake(info: NewTake): Promise<string> {
   const songId = info.songId ?? null
   await db.takes.add({
     id, songId, sectionId: info.sectionId ?? null, trackId: info.trackId ?? null, kind: info.kind,
+    ...(info.channels ? { channels: info.channels } : {}), ...(info.origin ? { origin: info.origin } : {}),
     name: info.name?.trim() || (await nextName(info.kind, songId)), favorite: false, notes: info.notes ?? '',
     sampleRate: info.sampleRate, frames: 0, peaks: new Uint8Array(), state: 'recording', device: info.device,
     start: info.start ?? 0, latencyMs: info.latencyMs ?? 0, hasGaps: false, createdAt: now, updatedAt: now, deletedAt: null,
@@ -103,11 +104,12 @@ export function joinSamples(parts: Float32Array[]): Float32Array<ArrayBuffer> {
 export async function settleTake(id: string): Promise<boolean> {
   const take = await db.takes.get(id)
   if (!take) return false
-  const peaks = new PeakCollector(take.sampleRate)
+  const channels = channelsOf(take)
+  const peaks = new PeakCollector(take.sampleRate * channels)
   let frames = 0
   await allChunks(id).each((c) => {
     const samples = new Float32Array(c.samples)
-    frames += samples.length
+    frames += samples.length / channels
     peaks.add(samples)
   })
   if (frames === 0) {
@@ -188,18 +190,53 @@ export async function eraseTake(id: string) {
   })
 }
 
+/** Samples as stored. With two channels, left and right take turns. */
 export async function readSamples(id: string): Promise<Float32Array<ArrayBuffer>> {
   const take = await db.takes.get(id)
   if (!take) throw new Error('That recording no longer exists.')
-  const all = new Float32Array(take.frames)
+  const all = new Float32Array(take.frames * channelsOf(take))
   let at = 0
   await allChunks(id).each((c) => {
     const samples = new Float32Array(c.samples)
     all.set(samples.subarray(0, all.length - at), at)
     at += samples.length
   })
-  if (at < take.frames) throw new Error('Part of that recording is missing.')
+  if (at < all.length) throw new Error('Part of that recording is missing.')
   return all
+}
+
+/** Stores sound that already exists, such as an imported file or a finished mix. It appears only once it's all there. */
+export async function storeSound(info: Omit<NewTake, 'channels'>, channels: Float32Array[]): Promise<string> {
+  const [left, right] = channels
+  const id = await beginTake({ ...info, ...(right ? { channels: 2 as const } : {}) })
+  const write = async () => {
+    const peaks = new PeakCollector(info.sampleRate * (right ? 2 : 1))
+    try {
+      for (let at = 0, index = 0; at < left!.length; at += info.sampleRate, index++) {
+        const to = Math.min(left!.length, at + info.sampleRate)
+        const samples = right ? interleave(left!.subarray(at, to), right.subarray(at, to)) : left!.slice(at, to)
+        peaks.add(samples)
+        await db.chunks.add({ takeId: id, index, samples: samples.buffer as ArrayBuffer })
+      }
+      await db.takes.update(id, { state: 'ready', frames: left!.length, peaks: peaks.finish(), updatedAt: Date.now() })
+    } catch (error) {
+      // Most likely a full disk. Leave nothing half-stored behind.
+      await allChunks(id).delete().catch(() => {})
+      await db.takes.delete(id).catch(() => {})
+      throw error
+    }
+  }
+  // The same lock a recording holds, so another tab doesn't take this for one that was cut off.
+  await (navigator.locks ? navigator.locks.request(lockName(id), write) : write())
+  return id
+}
+function interleave(left: Float32Array, right: Float32Array) {
+  const both = new Float32Array(left.length * 2)
+  for (let i = 0; i < left.length; i++) {
+    both[i * 2] = left[i]!
+    both[i * 2 + 1] = right[i]!
+  }
+  return both
 }
 
 export async function chunkCount(id: string) {
@@ -208,18 +245,19 @@ export async function chunkCount(id: string) {
 export const readChunk = async (takeId: string, index: number) => (await db.chunks.get([takeId, index]))?.samples ?? null
 
 export async function takeToWav(take: Take): Promise<Blob> {
-  const parts: BlobPart[] = [wavHeader('pcm24', 1, take.sampleRate, take.frames)]
+  const parts: BlobPart[] = [wavHeader('pcm24', channelsOf(take), take.sampleRate, take.frames)]
   const n = await chunkCount(take.id)
   let frames = 0
   for (let i = 0; i < n; i++) {
     const samples = new Float32Array((await readChunk(take.id, i))!)
-    frames += samples.length
+    frames += samples.length / channelsOf(take)
     parts.push(toPcm24([samples]))
   }
   if (frames !== take.frames) throw new Error('Part of that recording is missing.')
-  if ((frames * 3) % 2) parts.push(new Uint8Array(1))
+  if ((frames * 3 * channelsOf(take)) % 2) parts.push(new Uint8Array(1))
   return new Blob(parts, { type: 'audio/wav' })
 }
 
+export const channelsOf = (t: Pick<Take, 'channels'>) => t.channels ?? 1
 export const takeSeconds = (t: Pick<Take, 'frames' | 'sampleRate'>) => t.frames / t.sampleRate
-export const TAKE_BYTES_PER_FRAME = 4
+export const takeBytes = (t: Pick<Take, 'frames' | 'channels'>) => t.frames * channelsOf(t) * 4

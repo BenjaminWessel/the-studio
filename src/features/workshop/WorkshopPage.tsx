@@ -17,7 +17,7 @@ export function WorkshopPage() {
           <h1 className="text-5xl">Songwriting Workshop</h1>
           <p className="mt-2 text-lg text-dust">The words are yours. The studio only helps you hear, count and arrange them.</p>
         </div>
-        <button type="button" className="btn btn-main px-6 text-lg" onClick={newIdea}>New lyric idea</button>
+        <button type="button" className="btn btn-main px-6 text-lg" onClick={() => newIdea()}>New lyric idea</button>
       </div>
 
       <section className="mt-10">

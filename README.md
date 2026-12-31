@@ -1,14 +1,40 @@
 # The Studio
 
-A personal music studio that runs in your browser. Songs are saved in the browser you use, and are never uploaded.
+A personal music studio that runs in your browser, for writing, learning and recording songs. Nothing you make is ever uploaded.
 
-**Built so far:** songs, sections, lyrics, saved versions, backup and restore (phase 1), and a lyric workshop with a rhyme finder, syllable counts, version comparison, running orders, text export and printing (phase 2 of 8).
+- **Write:** songs in sections, a rhyme finder, syllable counts, versions, running orders, chords above the words, printing
+- **Chords:** progressions you can hear, a chord library for five tunings and your own, capo, fretboard
+- **Practice:** guitar tuner, C harmonica chart and tunes, music theory and recording lessons with exercises
+- **Record:** takes, layers with a click and count-in, delay correction, volume, pan, mute, solo, WAV export
+- **Find:** a library of everything, with search, sorting, filters and audio import
 
-## Use it
+It never writes lyrics. Recording passes its automatic tests, but nobody has judged it by ear yet, and the app says so.
 
-Open the website in Chrome or Edge. After the first visit it also opens without internet.
+## Start it
 
-Your songs belong to one browser at one web address. To move them, open **Storage and backup**, download a backup, and restore it in the other browser. Clearing the site's data in the browser erases your songs, so back up first.
+Open <https://benjaminwessel.github.io/the-studio/> in Chrome or Edge on a computer.
+
+To give it its own icon, open **Storage and backup** and press **Install The Studio**, or use the install icon in the address bar. It's the same studio with the same songs. After the first visit it also opens without internet.
+
+## Back up
+
+Songs belong to one browser at one web address. Clearing the site's data erases them.
+
+1. Open **Storage and backup** and press **Download a backup**.
+2. Copy the file somewhere safe, such as a USB stick or another computer.
+3. To bring it back, or to move to another browser, choose the file under **Restore from a backup**. It adds to what's there and never replaces it.
+
+## If something goes wrong
+
+| What you see | What to try |
+|---|---|
+| Songs are missing | Check that it's the same browser, the same profile and the same address, and not a private window. Look in the trash. Then restore a backup. |
+| The microphone is blocked | Click the icon at the left end of the address bar, allow the microphone, and try again. |
+| Music sounds wobbly or muffled when recorded | Turn off "audio enhancements" for the microphone in the computer's sound settings. |
+| New tracks land late | Use wired headphones, then **Measure the delay** on the song's tracks page. |
+| A recording was cut off by a crash | Reopen the studio. It offers to keep whatever was recorded. |
+| A sound file won't import | Save it as an MP3 or WAV in the program it came from. |
+| A new version is offered | Press the button to update. Songs stay. |
 
 ## Work on it
 
@@ -16,7 +42,8 @@ Needs Node 22.
 
 ```
 npm install
-npm run dev         # http://localhost:4321
+npm start           # build it and open it at http://localhost:4321
+npm run dev         # the same address, reloading as you edit
 npm run lint
 npm test            # unit tests
 npm run test:e2e    # browser tests, against the production build
@@ -28,11 +55,13 @@ Every push to `main` runs the tests and, if they pass, publishes the website.
 
 ## How it's put together
 
-- `src/data` saves everything. Screens use its functions and never touch the database directly.
-- `src/data/drafts.ts` holds text while it is being typed, until it is safely saved.
-- `src/music` is plain music logic, with no interface code.
-- `src/words` counts syllables, finds rhymes and compares lyrics. It never writes any.
-- `src/content` holds the wording for rooms and the word list.
+- `src/data` saves everything. Screens use its functions and never touch the database directly. `drafts.ts` holds text while it's being typed.
+- `src/audio` is the sound engine: recorder, player, mixdown, metronome, delay measurement, pitch detection. `src/music` is plain theory. `src/words` counts syllables and finds rhymes. None of them know about the interface.
+- `src/studio` joins the sound engine to saved data. Only one thing plays at a time.
+- `src/content` holds lessons, theory topics, the word list and prompts. `tests/lessons.test.ts` checks that every control a lesson names exists, and that technical words are explained.
+- `src/features` has one folder for each room.
+
+Each track plays through source, gain, pan and an empty insert slot. That slot is where EQ and reverb would go.
 
 `public/pronunciations.txt` comes from the CMU Pronouncing Dictionary (see `public/pronunciations-license.txt`). Rebuild it with `npm run dictionary`.
 

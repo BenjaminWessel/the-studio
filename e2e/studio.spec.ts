@@ -128,13 +128,13 @@ test('a file that is not a backup is refused kindly', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('isn’t a backup The Studio can read')
 })
 
-test('every room opens, and unbuilt ones say so', async ({ page }) => {
+test('every room opens from the sidebar', async ({ page }) => {
   await page.goto('/')
-  for (const name of ['My Library']) {
-    await page.getByRole('navigation').getByRole('link', { name }).click()
+  for (const name of ['My Songs', 'Recording Room', 'Instrument Room', 'Music Theory', 'Songwriting Workshop', 'My Library', 'Learning Center']) {
+    await page.getByRole('navigation', { name: 'Rooms' }).getByRole('link', { name }).click()
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
-    await expect(page.getByText(/Coming in a later phase/)).toBeVisible()
   }
+  await expect(page.getByText(/coming in a later phase/i)).toHaveCount(0)
 })
 
 test('Beginner Mode explains words, and Advanced Mode stays on after a refresh', async ({ page }) => {

@@ -12,6 +12,7 @@ import { trackWrite } from '../../data/drafts'
 import { useBeginnerMode, useSetting, useSong, useSongTakes, useTracks } from '../../data/hooks'
 import { updateSong } from '../../data/songs'
 import { takeSeconds } from '../../data/takes'
+import { keepMix } from '../../studio/keepMix'
 import { placedAt, placeTake } from '../../data/tracks'
 import type { Song, Take, TakeKind, Track } from '../../data/types'
 import { barSeconds, DEFAULT_BPM, meterOf } from '../../music/rhythm'
@@ -87,7 +88,7 @@ function Session({ song, tracks, takes }: { song: Song; tracks: Track[]; takes: 
   const length = Math.max(0, ...rows.map(({ track, take }) => (take ? placedAt(take, track) + takeSeconds(take) : 0)))
   const shown = Math.max(20, length * 1.02)
   const onto = tracks.find((t) => t.id === target)
-  const loose = takes.filter((t) => t.kind !== 'memo' && !tracks.some((track) => track.id === t.trackId))
+  const loose = takes.filter((t) => t.kind !== 'memo' && t.kind !== 'idea' && t.origin !== 'mix' && !tracks.some((track) => track.id === t.trackId))
   const hearsOthers = clickOn || rows.some((r) => r.take && r.track.id !== onto?.id && !r.track.muted)
 
   const start = () => {
@@ -247,9 +248,11 @@ function ExportButton({ song, busy }: { song: Song; busy: boolean }) {
       const mix = await mixdown()
       if (mix.silent) return notify('That mix would be silent, so no file was made. Check that your tracks aren’t muted or turned all the way down.')
       download(wavBlob(mix.channels, mix.sampleRate), 'audio/wav', `${fileName(songTitle(song))} mix.wav`)
-      notify(mix.turnedDownDb > 0
+      // The file is what matters. If the disk is too full for a second copy, say so and carry on.
+      const kept = await keepMix(song, mix).then(() => true, () => false)
+      notify((mix.turnedDownDb > 0
         ? `Mix exported. Together your tracks were too loud for a file, so the whole mix was turned down by ${mix.turnedDownDb.toFixed(1)} decibels to keep it from crackling.`
-        : 'Mix exported. It’s in your downloads folder.')
+        : 'Mix exported. It’s in your downloads folder.') + (kept ? ' A copy is in My Library.' : ' There wasn’t room to keep a copy in My Library.'))
     })
     setWorking(false)
   }

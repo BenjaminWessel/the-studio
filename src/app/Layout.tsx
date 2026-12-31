@@ -36,7 +36,6 @@ export function Layout() {
           {ROOMS.map((room) => (
             <NavLink key={room.path} to={room.path} end={room.path === '/'} className={linkClass}>
               {room.name}
-              {room.later && <span className="text-xs font-normal text-dust">later</span>}
             </NavLink>
           ))}
         </nav>

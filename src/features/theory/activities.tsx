@@ -285,7 +285,7 @@ const SHAPES: { name: string; parts: Part[] }[] = [
   { name: 'Story song, no chorus', parts: ['Verse', 'Verse', 'Verse', 'Verse'] },
   { name: 'Chorus first', parts: ['Chorus', 'Verse', 'Chorus', 'Verse', 'Chorus'] },
 ]
-const PART_LOOK: Record<Part, string> = { Verse: 'bg-wood', Chorus: 'bg-[#a8662a]', Bridge: 'bg-[#4d5a52]' }
+const PART_LOOK: Record<Part, string> = { Verse: 'bg-wood', Chorus: 'bg-[#8a5220]', Bridge: 'bg-[#4d5a52]' }
 function Structure() {
   const [parts, setParts] = useState<Part[]>(SHAPES[0]!.parts)
   const bpm = 132

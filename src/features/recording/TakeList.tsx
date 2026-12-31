@@ -10,18 +10,25 @@ import { TAKE_KINDS, type Take, type TakeKind } from '../../data/types'
 import { fileName } from '../../words/export'
 import { useTakePlayer } from './useTakePlayer'
 
+const PAGE = 20
+
+/** Long lists open a page at a time, because drawing hundreds of waveforms at once is slow. */
 export function TakeList({ takes, showSong, action, below }: { takes: Take[]; showSong?: boolean; action?: (take: Take) => ReactNode; below?: (take: Take) => ReactNode }) {
+  const [shown, setShown] = useState(PAGE)
   return (
+    <>
     <ul className="mt-4 space-y-3">
-      {takes.map((t) => <TakeRow key={t.id} take={t} showSong={showSong} action={action?.(t)} below={below?.(t)} />)}
+      {takes.slice(0, shown).map((t) => <TakeRow key={t.id} take={t} showSong={showSong} action={action?.(t)} below={below?.(t)} />)}
     </ul>
+    {takes.length > shown && <button type="button" className="btn mt-4" onClick={() => setShown(shown + PAGE)}>Show more ({takes.length - shown} left)</button>}
+    </>
   )
 }
 
 export const exportTake = (take: Take) =>
   attempt('Making the WAV file', async () => download(await takeToWav(take), 'audio/wav', `${fileName(take.name)}.wav`))
 
-function TakeRow({ take, showSong, action, below }: { take: Take; showSong?: boolean; action?: ReactNode; below?: ReactNode }) {
+export function TakeRow({ take, showSong, action, below, label, compact }: { take: Take; showSong?: boolean; action?: ReactNode; below?: ReactNode; label?: string; compact?: boolean }) {
   const player = useTakePlayer(take)
   const songs = useSongs()
   const [editing, setEditing] = useState(false)
@@ -44,7 +51,7 @@ function TakeRow({ take, showSong, action, below }: { take: Take; showSong?: boo
         <div className="min-w-40 flex-1">
           <p className="font-semibold break-words">{take.favorite && <span className="text-amber">★ </span>}{take.name}</p>
           <p className="text-sm text-dust">
-            {[KIND_NAMES[take.kind], formatTime(seconds), formatDate(take.createdAt), showSong && (song ? songTitle(song) : take.songId ? null : 'No song')].filter(Boolean).join(', ')}
+            {[label ?? (take.origin === 'mix' ? 'Exported song' : KIND_NAMES[take.kind]), formatTime(seconds), formatDate(take.createdAt), showSong && (song ? songTitle(song) : take.songId ? null : 'No song')].filter(Boolean).join(', ')}
           </p>
         </div>
         <div className="flex flex-wrap">
@@ -58,7 +65,7 @@ function TakeRow({ take, showSong, action, below }: { take: Take; showSong?: boo
         </div>
       </div>
       <Waveform
-        className="mt-3 h-16" peaks={take.peaks} seconds={seconds} getPosition={player.position} playing={player.playing}
+        className={compact ? 'mt-2 h-10' : 'mt-3 h-16'} peaks={take.peaks} seconds={seconds} getPosition={player.position} playing={player.playing}
         onSeek={player.seek} label={`Position in ${take.name}`}
       />
       {below}

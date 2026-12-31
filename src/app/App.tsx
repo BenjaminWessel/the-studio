@@ -1,5 +1,4 @@
 import { HashRouter, Route, Routes } from 'react-router-dom'
-import { ROOMS } from '../content/rooms'
 import { ProgressionPage, ProgressionsPage } from '../features/chords/ProgressionsPage'
 import { SongChordsPage } from '../features/chords/SongChordsPage'
 import { GlossaryPage } from '../features/glossary/GlossaryPage'
@@ -8,10 +7,9 @@ import { GuitarPage } from '../features/instruments/GuitarPage'
 import { HarmonicaPage } from '../features/instruments/HarmonicaPage'
 import { InstrumentTabs } from '../features/instruments/InstrumentTabs'
 import { TunerPage } from '../features/instruments/TunerPage'
-import { LaterPage } from '../features/later/LaterPage'
+import { LibraryPage } from '../features/library/LibraryPage'
 import { LearningPage } from '../features/learning/LearningPage'
 import { LessonPage } from '../features/learning/LessonPage'
-import { NotFoundPage } from '../features/later/NotFoundPage'
 import { RecordingPage } from '../features/recording/RecordingPage'
 import { SessionPage } from '../features/recording/SessionPage'
 import { SongPage } from '../features/songs/SongPage'
@@ -29,6 +27,7 @@ import { VersionsPage } from '../features/workshop/VersionsPage'
 import { WorkshopPage } from '../features/workshop/WorkshopPage'
 import { WritePage } from '../features/workshop/WritePage'
 import { Layout } from './Layout'
+import { NotFoundPage } from './NotFoundPage'
 
 // Addresses after a # work on GitHub Pages, which can't redirect unknown paths to the app.
 export function App() {
@@ -54,9 +53,7 @@ export function App() {
           <Route path="learning/:id" element={<LessonPage />} />
           <Route path="storage" element={<StoragePage />} />
           <Route path="words" element={<GlossaryPage />} />
-          {ROOMS.filter((r) => r.later).map((r) => (
-            <Route key={r.path} path={r.path} element={<LaterPage room={r} />} />
-          ))}
+          <Route path="library" element={<LibraryPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
         <Route path="workshop/ideas/:id" element={<IdeaPage />} />

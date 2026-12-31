@@ -1,12 +1,6 @@
 import { getAudioContext } from './context'
 import { Mix, mixLength, type MixTrack } from './mix'
 
-export interface PlayerState {
-  playing: boolean
-  position: number
-  length: number
-}
-
 /** Plays one or many tracks from a single start time, so they can't drift apart. */
 export class Player {
   private tracks: MixTrack[] = []

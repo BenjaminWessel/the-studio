@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { install, isInstalled, useInstall } from '../../app/install'
 import { download } from '../../components/download'
 import { ConfirmDialog } from '../../components/Dialog'
 import { formatBytes, formatDate } from '../../components/format'
@@ -17,6 +18,7 @@ export function StoragePage() {
   const [status, setStatus] = useState<StorageStatus | null>(null)
   const [message, setMessage] = useState<{ text: string; bad?: boolean } | null>(null)
   const [pending, setPending] = useState<BackupContents | null>(null)
+  const offer = useInstall((s) => s.offer)
   const picker = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -117,6 +119,17 @@ export function StoragePage() {
         )}
         <p className="mt-6 text-dust">Clearing this site’s data in your browser settings erases your songs either way. Make a backup first.</p>
       </section>
+
+      {!isInstalled() && (
+        <section className="mt-10">
+          <h2 className="text-3xl">Open it like an app</h2>
+          <p className="mt-2 text-dust">
+            {offer ? 'Your browser can give The Studio its own icon and window. It’s the same studio with the same songs.'
+              : 'In Chrome or Edge, look for an install icon at the right end of the address bar. It gives The Studio its own icon and window. If you don’t see one, bookmark this page.'}
+          </p>
+          {offer && <button type="button" className="btn mt-4" onClick={() => void install()}>Install The Studio</button>}
+        </section>
+      )}
 
       {pending && (
         <ConfirmDialog title="Restore this backup?" confirm="Restore" onConfirm={() => void restore(pending)} onClose={() => setPending(null)}>

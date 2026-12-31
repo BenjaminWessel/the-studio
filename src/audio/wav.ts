@@ -49,12 +49,14 @@ export function wavBlob(channels: Float32Array[], sampleRate: number): Blob {
   return new Blob(parts, { type: 'audio/wav' })
 }
 
-/** Reads the header of a mono 32-bit float WAV that this app wrote into a backup. */
-export function readFloatWavHeader(bytes: Uint8Array): { sampleRate: number; frames: number; dataAt: number } | null {
+/** Reads the header of a 32-bit float WAV that this app wrote into a backup. */
+export function readFloatWavHeader(bytes: Uint8Array): { sampleRate: number; channels: number; frames: number; dataAt: number } | null {
   if (bytes.length < HEADER) return null
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const text = (at: number, n: number) => String.fromCharCode(...bytes.subarray(at, at + n))
   if (text(0, 4) !== 'RIFF' || text(8, 8) !== 'WAVEfmt ' || text(36, 4) !== 'data') return null
-  if (v.getUint16(20, true) !== 3 || v.getUint16(22, true) !== 1 || v.getUint16(34, true) !== 32) return null
-  return { sampleRate: v.getUint32(24, true), frames: v.getUint32(40, true) / 4, dataAt: HEADER }
+  if (v.getUint16(20, true) !== 3 || v.getUint16(34, true) !== 32) return null
+  const channels = v.getUint16(22, true)
+  if (channels !== 1 && channels !== 2) return null
+  return { sampleRate: v.getUint32(24, true), channels, frames: v.getUint32(40, true) / 4 / channels, dataAt: HEADER }
 }

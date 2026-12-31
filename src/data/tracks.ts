@@ -44,7 +44,7 @@ export async function placeTake(takeId: string, trackId: string | null = null): 
 }
 
 function newTrackName(kind: TakeKind, tracks: Track[]) {
-  const base = kind === 'other' ? 'Track' : KIND_NAMES[kind]
+  const base = kind === 'other' || kind === 'idea' ? 'Track' : KIND_NAMES[kind]
   const names = new Set(tracks.map((t) => t.name))
   let n = 1
   while (names.has(n === 1 ? base : `${base} ${n}`)) n++

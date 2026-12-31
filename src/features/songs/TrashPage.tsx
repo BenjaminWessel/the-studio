@@ -6,7 +6,7 @@ import { attempt, notify } from '../../components/notices'
 import { useTrashedIdeas, useTrashedProgressions, useTrashedSongs, useTrashedTakes } from '../../data/hooks'
 import { untrashProgression } from '../../data/progressions'
 import { untrashIdea } from '../../data/ideas'
-import { eraseTake, takeSeconds, TAKE_BYTES_PER_FRAME, untrashTake } from '../../data/takes'
+import { eraseTake, takeSeconds, takeBytes, untrashTake } from '../../data/takes'
 import { untrashSong } from '../../data/songs'
 import type { Song, Take } from '../../data/types'
 
@@ -46,7 +46,7 @@ export function TrashPage() {
               <li key={t.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
                 <div>
                   <p className="font-semibold">{t.name}</p>
-                  <p className="text-sm text-dust">{formatTime(takeSeconds(t))}, {formatBytes(t.frames * TAKE_BYTES_PER_FRAME)}, deleted {formatDate(t.deletedAt!)}</p>
+                  <p className="text-sm text-dust">{formatTime(takeSeconds(t))}, {formatBytes(takeBytes(t))}, deleted {formatDate(t.deletedAt!)}</p>
                 </div>
                 <div className="flex gap-2">
                   <button type="button" className="btn" aria-label={`Bring back ${t.name}`} onClick={() => void attempt('Bringing it back', () => untrashTake(t.id))}>Bring back</button>

@@ -8,6 +8,7 @@ import { useDraft, useSections, useSnapshots, useSong, useSongProgressions, useS
 import { markOpened, untrashSong, updateSong } from '../../data/songs'
 import type { Song } from '../../data/types'
 import { sounding } from '../../music/chords'
+import { ImportButton } from '../library/ImportButton'
 import { TakeList } from '../recording/TakeList'
 import { SongDetailsPanel } from './SongDetailsPanel'
 import { SectionList } from './SectionList'
@@ -100,6 +101,7 @@ function OpenSong({ song }: { song: Song }) {
             <div className="mt-4 flex flex-wrap gap-3">
               <Link to={`/recording/${song.id}`} className="btn">Record in layers</Link>
               <Link to={`/recording?song=${song.id}`} className="btn">Record a single take</Link>
+              <ImportButton songId={song.id} />
             </div>
           </section>
         </div>

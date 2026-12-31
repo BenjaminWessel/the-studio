@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Dialog } from '../../components/Dialog'
 import { songTitle } from '../../components/format'
 import { attempt, notify } from '../../components/notices'
@@ -15,6 +15,7 @@ export function IdeaPage() {
   const { id = '' } = useParams()
   const idea = useIdea(id)
   const navigate = useNavigate()
+  const question = (useLocation().state as { question?: string } | null)?.question
   const [moving, setMoving] = useState(false)
   if (idea === undefined) return null
   if (idea === null || idea.deletedAt !== null) {
@@ -43,6 +44,7 @@ export function IdeaPage() {
       >
         {(tools) => (
           <>
+            {question && <p className="mb-4 font-display text-2xl text-amber">{question}</p>}
             <LyricField
               draftKey={`idea:${idea.id}`} stored={idea.text} save={(v) => updateIdea(idea.id, v)}
               label="Lyric idea" placeholder="A line, a word, something you overheard" tools={tools} autoFocus

@@ -15,10 +15,12 @@ export function claimPlayback(player: Playable) {
 }
 export const stopPlayback = () => current?.stop()
 
-export async function loadBuffer(take: Pick<Take, 'id' | 'sampleRate' | 'frames'>): Promise<AudioBuffer> {
+export async function loadBuffer(take: Pick<Take, 'id' | 'sampleRate' | 'frames' | 'channels'>): Promise<AudioBuffer> {
   const samples = await readSamples(take.id)
-  const buffer = new AudioBuffer({ length: Math.max(1, samples.length), sampleRate: take.sampleRate, numberOfChannels: 1 })
-  buffer.copyToChannel(samples, 0)
+  const n = take.channels ?? 1
+  const buffer = new AudioBuffer({ length: Math.max(1, samples.length / n), sampleRate: take.sampleRate, numberOfChannels: n })
+  if (n === 1) buffer.copyToChannel(samples, 0)
+  else for (let c = 0; c < n; c++) buffer.copyToChannel(samples.filter((_, i) => i % n === c), c)
   return buffer
 }
 

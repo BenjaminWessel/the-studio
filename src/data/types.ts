@@ -94,7 +94,7 @@ export interface Structure {
   updatedAt: number
 }
 
-export const TAKE_KINDS = ['guitar', 'vocal', 'harmonica', 'memo', 'other'] as const
+export const TAKE_KINDS = ['guitar', 'vocal', 'harmonica', 'memo', 'idea', 'other'] as const
 export type TakeKind = (typeof TAKE_KINDS)[number]
 
 /** One recording. The sound itself is in `chunks` and is never changed after it is recorded. */
@@ -109,6 +109,10 @@ export interface Take {
   notes: string
   sampleRate: number
   frames: number
+  /** Missing means one. With two, the chunks hold left and right samples in turn. */
+  channels?: 2
+  /** Missing means it was recorded here. */
+  origin?: 'imported' | 'mix'
   /** The loudest moment in each hundredth of a second, 0 to 255, for drawing. */
   peaks: Uint8Array<ArrayBuffer>
   /** Still "recording" on the next launch means the studio closed in the middle of it. */
@@ -125,7 +129,7 @@ export interface Take {
   deletedAt: number | null
 }
 
-/** About a second of sound: mono 32-bit float samples. */
+/** About a second of sound: 32-bit float samples. */
 export interface Chunk {
   takeId: string
   index: number

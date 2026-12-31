@@ -1,10 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useSyncExternalStore } from 'react'
 import { TUNINGS } from '../music/tunings'
+import { getActivity } from './activity'
 import { backupIsOverdue } from './backup'
 import { getDraft } from './drafts'
 import { getBeginnerMode, getLastBackupAt, getSetting } from './settings'
 import { getIdea, listIdeas, listTrashedIdeas } from './ideas'
+import { listLibrary } from './library'
 import { listProgress } from './progress'
 import { getProgression, listProgressions, listSongProgressions, listTrashedProgressions } from './progressions'
 import { listSnapshots } from './snapshots'
@@ -38,6 +40,8 @@ export const useTakes = () => useLiveQuery(listTakes)
 export const useSongTakes = (songId: string) => useLiveQuery(() => listSongTakes(songId), [songId])
 export const useTrashedTakes = () => useLiveQuery(listTrashedTakes)
 export const useInterruptedTakes = () => useLiveQuery(listInterruptedTakes)
+export const useActivity = () => useLiveQuery(getActivity)
+export const useLibrary = () => useLiveQuery(listLibrary)
 /** Lessons and exercises by id, such as `theory:notes`. */
 export const useProgress = () => useLiveQuery(listProgress)
 export const useLastBackupAt = () => useLiveQuery(getLastBackupAt)

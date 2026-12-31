@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { Rich } from '../../components/Rich'
 import { findLesson, LESSONS } from '../../content/lessons'
-import { NotFoundPage } from '../later/NotFoundPage'
+import { NotFoundPage } from '../../app/NotFoundPage'
 import { DemoPlayer } from './DemoPlayer'
 import { LessonEnd } from './LessonEnd'
 import { Quiz } from './Quiz'

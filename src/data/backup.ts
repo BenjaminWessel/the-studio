@@ -1,7 +1,7 @@
 import { readFloatWavHeader, wavHeader } from '../audio/wav'
 import { db } from './db'
 import { getLastBackupAt, setSetting } from './settings'
-import { chunkCount, clearOrphanSound, readChunk, TAKE_BYTES_PER_FRAME } from './takes'
+import { chunkCount, clearOrphanSound, channelsOf, readChunk, takeBytes } from './takes'
 import {
   MAX_CAPO, SONG_STATUSES, TAKE_KINDS, type CustomTuning, type Idea, type Progress, type Progression, type Section, type Setting, type Snapshot, type Song, type Structure,
   type Take, type Track,
@@ -9,7 +9,7 @@ import {
 import { ZipReader, ZipWriter } from './zip'
 
 /** 1: songs, sections, versions, settings. 2: adds ideas and structures. 3: adds recordings and tracks. 4: adds chords and progressions. 5: adds tunings and lesson progress. */
-const FORMAT = 5
+const FORMAT = 6
 const WEEK = 7 * 24 * 60 * 60 * 1000
 /** Plain zip files stop at 4 GB. */
 const MAX_BYTES = 3.9e9
@@ -74,7 +74,7 @@ export async function createBackup(): Promise<{ blob: Blob; filename: string; cr
       },
     }
   })
-  if (takes.reduce((n, t) => n + t.frames * TAKE_BYTES_PER_FRAME, 0) > MAX_BYTES) {
+  if (takes.reduce((n, t) => n + takeBytes(t), 0) > MAX_BYTES) {
     throw new BackupError('Your recordings are too big for one backup file (the limit is about 3.9 GB). Download the ones you want to keep as WAV files, erase some from the trash, then try again.')
   }
   const zip = new ZipWriter()
@@ -87,13 +87,13 @@ export async function createBackup(): Promise<{ blob: Blob; filename: string; cr
 }
 
 async function* wavPieces(take: Take) {
-  yield new Uint8Array(wavHeader('float32', 1, take.sampleRate, take.frames))
+  yield new Uint8Array(wavHeader('float32', channelsOf(take), take.sampleRate, take.frames))
   const count = await chunkCount(take.id)
   let frames = 0
   for (let i = 0; i < count; i++) {
     const samples = await readChunk(take.id, i)
     if (!samples) break
-    frames += samples.byteLength / 4
+    frames += samples.byteLength / 4 / channelsOf(take)
     yield new Uint8Array(samples)
   }
   if (frames !== take.frames) throw new Error(`Recording ${take.name} is incomplete`)
@@ -154,7 +154,7 @@ const takeOk = (v: unknown): v is Omit<Take, 'peaks'> & { peaks: string } =>
   isRow(v) && isId(v.id) && [v.name, v.notes, v.device, v.peaks].every(isStr) && TAKE_KINDS.includes(v.kind as Take['kind']) &&
   [v.songId, v.sectionId, v.trackId].every(orNull(isStr)) && [v.favorite, v.hasGaps].every(isBool) && v.state === 'ready' &&
   [v.sampleRate, v.frames, v.start, v.latencyMs, v.createdAt, v.updatedAt].every(isNum) && (v.sampleRate as number) > 0 &&
-  orNull(isNum)(v.deletedAt)
+  orNull(isNum)(v.deletedAt) && orMissing((c) => c === 2)(v.channels) && orMissing((o) => o === 'imported' || o === 'mix')(v.origin)
 
 const trackOk = (v: unknown): v is Track =>
   isRow(v) && isId(v.id) && [v.songId, v.name].every(isStr) && TAKE_KINDS.includes(v.kind as Take['kind']) &&
@@ -216,7 +216,7 @@ export async function readBackup(file: Blob): Promise<BackupContents> {
   for (const take of contents.takes) {
     const wav = await zip.raw(audioName(take.id))
     const head = wav && readFloatWavHeader(new Uint8Array(await wav.slice(0, 44).arrayBuffer()))
-    if (!head || head.frames !== take.frames || head.sampleRate !== take.sampleRate || wav.size !== head.dataAt + head.frames * 4) throw damaged()
+    if (!head || head.frames !== take.frames || head.channels !== channelsOf(take) || head.sampleRate !== take.sampleRate || wav.size !== head.dataAt + takeBytes(take)) throw damaged()
     contents.audio.set(take.id, wav.slice(head.dataAt))
   }
   return contents

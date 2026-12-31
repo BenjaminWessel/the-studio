@@ -8,7 +8,7 @@ import { hearChord } from '../../studio/chordSound'
 import { useLabStops } from '../../studio/lab'
 import { LessonEnd } from '../learning/LessonEnd'
 import { Quiz } from '../learning/Quiz'
-import { NotFoundPage } from '../later/NotFoundPage'
+import { NotFoundPage } from '../../app/NotFoundPage'
 import { ACTIVITIES } from './activities'
 import { DRILLS } from './drills'
 

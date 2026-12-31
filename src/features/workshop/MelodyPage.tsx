@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { attempt } from '../../components/notices'
 import { NextStep } from '../../components/NextStep'
@@ -21,10 +21,11 @@ export function MelodyPage() {
   const mic = useMic((s) => s.mic)
   const { phase, recording, trouble } = useRecorder()
   const section = sections.find((s) => s.id === params.get('section'))
-  const memos = takes?.filter((t) => t.kind === 'memo') ?? []
+  const [kind, setKind] = useState<'memo' | 'idea'>('memo')
+  const memos = takes?.filter((t) => t.kind === 'memo' || t.kind === 'idea') ?? []
   const shown = section ? memos.filter((t) => t.sectionId === section.id) : memos
   const record = async () => {
-    if (mic) await startTake(mic, { songId: song.id, sectionId: section?.id ?? null, kind: 'memo' })
+    if (mic) await startTake(mic, { songId: song.id, sectionId: section?.id ?? null, kind })
   }
   useEffect(() => () => {
     if (isBusy()) void stopTake()
@@ -41,6 +42,13 @@ export function MelodyPage() {
             <select aria-label="For which part?" className="field" disabled={phase !== 'idle'} value={section?.id ?? ''} onChange={(e) => setParams(e.target.value ? { section: e.target.value } : {}, { replace: true })}>
               <option value="">The whole song</option>
               {sections.map((s) => <option key={s.id} value={s.id}>{s.name || 'Unnamed section'}</option>)}
+            </select>
+          </label>
+          <label className="mt-3 block max-w-xs">
+            <span className="mb-1 block text-sm text-dust">What is it?</span>
+            <select aria-label="What kind of idea?" className="field" disabled={phase !== 'idle'} value={kind} onChange={(e) => setKind(e.target.value as 'memo' | 'idea')}>
+              <option value="memo">Sung or hummed (voice memo)</option>
+              <option value="idea">Played (instrumental idea)</option>
             </select>
           </label>
           {section?.lyrics.trim() && <p className="mt-4 rounded-lg bg-room p-3 whitespace-pre-line">{section.lyrics.trimEnd()}</p>}
