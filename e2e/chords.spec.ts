@@ -34,6 +34,8 @@ test('builds a progression, loops it, changes the speed and gives it to a sectio
   await page.reload()
   await expect(chords).toHaveCount(4)
   await page.getByRole('link', { name: 'Write', exact: true }).click()
+  // The chords page lists the same words in its menus, so wait until it has gone.
+  await expect(page.getByLabel('Chords for Verse 1')).toHaveCount(0)
   await expect(page.getByText('C G Em F#m7')).toBeVisible()
 })
 
