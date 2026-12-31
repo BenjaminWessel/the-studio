@@ -42,7 +42,11 @@ class Recorder extends AudioWorkletProcessor {
   process(inputs) {
     const input = inputs[0]?.[0]
     const size = input?.length ?? 128
-    if (this.expected >= 0 && currentFrame !== this.expected) this.port.postMessage({ type: 'gap', frames: currentFrame - this.expected })
+    if (this.expected >= 0 && currentFrame !== this.expected) {
+      // Finish the block here, so every block is one unbroken stretch of time.
+      this.send()
+      this.port.postMessage({ type: 'gap', frames: currentFrame - this.expected })
+    }
     this.expected = currentFrame + size
 
     for (let i = 0; i < size; i++) {

@@ -17,6 +17,7 @@ export class Player {
   private end: ReturnType<typeof setTimeout> | undefined
   private listeners = new Set<() => void>()
   private turn = 0
+  private openEnded = false
   playing = false
 
   subscribe = (listener: () => void) => {
@@ -30,8 +31,12 @@ export class Player {
   }
 
   setTracks(tracks: MixTrack[]) {
+    const same = tracks.length === this.tracks.length &&
+      tracks.every((t, i) => t.id === this.tracks[i]!.id && t.buffer === this.tracks[i]!.buffer && t.start === this.tracks[i]!.start)
     this.tracks = tracks
-    this.mix?.update(tracks)
+    // A different take or a nudge needs a fresh start from the same spot.
+    if (this.mix && !same && !this.openEnded) this.seek(this.position)
+    else this.mix?.update(tracks)
   }
 
   get length() {
@@ -51,7 +56,9 @@ export class Player {
     this.halt()
     if (!options.openEnded && this.from >= this.length - 0.01) this.from = 0
     this.context = context
-    this.startedAt = options.at?.(context) ?? context.currentTime + 0.06
+    this.openEnded = !!options.openEnded
+    // A whole number of samples, so recordings and playback share the same grid.
+    this.startedAt = Math.ceil((options.at?.(context) ?? context.currentTime + 0.06) * context.sampleRate) / context.sampleRate
     this.mix = new Mix(context, this.tracks, this.from, this.startedAt)
     this.playing = true
     if (!options.openEnded) this.watchEnd()

@@ -37,5 +37,9 @@ export default defineConfig({
     actionTimeout: 7000,
     trace: 'retain-on-failure',
   },
-  webServer: { command: 'npm run build && npm run preview', url: 'http://localhost:4321', reuseExistingServer: false },
+  webServer: [
+    { command: 'npm run build && npm run preview', url: 'http://localhost:4321', reuseExistingServer: false },
+    // For e2e/engine.spec.ts, which imports source files directly.
+    { command: 'npx vite --port 4322 --strictPort --bypass-lock', url: 'http://localhost:4322', reuseExistingServer: false },
+  ],
 })

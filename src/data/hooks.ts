@@ -6,6 +6,7 @@ import { getBeginnerMode, getLastBackupAt, getSetting } from './settings'
 import { getIdea, listIdeas, listTrashedIdeas } from './ideas'
 import { listSnapshots } from './snapshots'
 import { getSong, listRemovedSections, listSections, listSongs, listTrashedSongs, recentlyOpened, searchSongs } from './songs'
+import { listTracks } from './tracks'
 import { listStructures } from './structures'
 import { getTake, listInterruptedTakes, listSongTakes, listTakes, listTrashedTakes } from './takes'
 
@@ -22,6 +23,7 @@ export const useIdea = (id: string) => useLiveQuery(() => getIdea(id), [id])
 export const useIdeas = () => useLiveQuery(listIdeas)
 export const useTrashedIdeas = () => useLiveQuery(listTrashedIdeas)
 export const useStructures = (songId: string) => useLiveQuery(() => listStructures(songId), [songId])
+export const useTracks = (songId: string) => useLiveQuery(() => listTracks(songId), [songId])
 export const useSetting = <T,>(key: string, fallback: T): T => useLiveQuery(() => getSetting(key, fallback), [key]) ?? fallback
 export const useTake = (id: string | null) => useLiveQuery(() => (id ? getTake(id) : null), [id])
 export const useTakes = () => useLiveQuery(listTakes)

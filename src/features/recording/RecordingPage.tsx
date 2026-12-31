@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { formatTime, songTitle } from '../../components/format'
 import { NextStep } from '../../components/NextStep'
 import { SaveStatus } from '../../components/SaveStatus'
@@ -13,11 +13,13 @@ import { isBusy, pauseTake, resumeTake, startTake, stopTake, useRecorder } from 
 import { LiveTake } from './LiveTake'
 import { MicPanel } from './MicPanel'
 import { TakeList } from './TakeList'
+import { UntestedNote } from './UntestedNote'
 import { useTakePlayer } from './useTakePlayer'
 
 export function RecordingPage() {
   const [params, setParams] = useSearchParams()
   const songs = useSongs()
+  const navigate = useNavigate()
   const takes = useTakes()
   const beginner = useBeginnerMode()
   const mic = useMic((s) => s.mic)
@@ -46,15 +48,30 @@ export function RecordingPage() {
         <h1 className="text-5xl">Recording Room</h1>
         <SaveStatus />
       </div>
-      <p className="mt-3 max-w-3xl rounded-lg bg-raised px-4 py-3">
-        <strong className="text-amber">Not tested by ear yet. </strong>
-        Recording passes its automatic tests, but nobody has listened to a real guitar through it. Before you record something that matters, make a 30-second test and listen on headphones for wobbling, clicks or gaps.
-      </p>
+      <UntestedNote />
       {beginner && !busy && !ready && (
         <p className="mt-4 max-w-3xl text-lg">
           Let’s record your first guitar track. First, make sure your microphone is connected. Then press the red record button.
           Play something you know. When you’re finished, press stop.
         </p>
+      )}
+
+      {!busy && (
+        <section aria-labelledby="layers-heading" className="wood mt-6 flex max-w-3xl flex-wrap items-end gap-4 rounded-lg p-5">
+          <div className="min-w-64 flex-1">
+            <h2 id="layers-heading" className="text-2xl">Build a song in layers</h2>
+            <p className="mt-1">Guitar first, then your voice, then harmonica, with a click to keep time.</p>
+          </div>
+          {songId ? <Link className="btn btn-main" to={`/recording/${songId}`}>Open its tracks</Link> : songs?.length ? (
+            <label>
+              <span className="mb-1 block text-sm">Choose a song</span>
+              <select aria-label="Open a song’s tracks" className="field" value="" onChange={(e) => navigate(`/recording/${e.target.value}`)}>
+                <option value="" disabled>Pick one to open its tracks</option>
+                {songs.map((s) => <option key={s.id} value={s.id}>{songTitle(s)}</option>)}
+              </select>
+            </label>
+          ) : <Link className="btn btn-main" to="/songs">Start a song first</Link>}
+        </section>
       )}
 
       <div className="mt-8 grid items-start gap-6 xl:grid-cols-[20rem_minmax(0,1fr)]">
@@ -106,7 +123,7 @@ export function RecordingPage() {
         {ready && !busy && (
           <div className="mt-4 max-w-3xl"><NextStep>play it back. If you’d like another go, press Record again. This take stays safe either way.</NextStep></div>
         )}
-        <div className="mt-4">{shown && <TakeList takes={shown} showSong={!songId} />}</div>
+        {shown && <TakeList takes={shown} showSong={!songId} />}
         {songId && <Link className="btn mt-6" to={`/songs/${songId}`}>Open the song</Link>}
       </section>
     </>

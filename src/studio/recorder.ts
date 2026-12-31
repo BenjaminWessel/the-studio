@@ -20,13 +20,13 @@ const get = useRecorder.getState
 export const isBusy = () => get().phase !== 'idle'
 
 export async function startTake(
-  mic: MicInput, info: Omit<NewTake, 'sampleRate' | 'device'>, options: { atFrame?: number; keepPlaying?: boolean } = {},
+  mic: MicInput, info: Omit<NewTake, 'sampleRate' | 'device'>, options: { cue?: () => Promise<number>; keepPlaying?: boolean } = {},
 ): Promise<Recording | null> {
   if (isBusy()) return null
   if (!options.keepPlaying) stopPlayback()
   set({ phase: 'starting', trouble: null })
   try {
-    const recording = await Recording.begin(mic, info, options.atFrame)
+    const recording = await Recording.begin(mic, info, options.cue)
     recording.onCutShort = (why, takeId) => {
       const kept = takeId ? 'Everything up to that point is saved.' : 'Nothing had been recorded yet.'
       if (why === 'mic-lost') {

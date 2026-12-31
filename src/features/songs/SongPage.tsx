@@ -77,8 +77,11 @@ function OpenSong({ song }: { song: Song }) {
           <section aria-labelledby="recordings-heading" className="mt-12">
             <h2 id="recordings-heading" className="text-3xl">Recordings</h2>
             {takes?.length === 0 && <p className="mt-2 text-dust">None for this song yet.</p>}
-            <div className="mt-4"><TakeList takes={takes ?? []} /></div>
-            <Link to={`/recording?song=${song.id}`} className="btn mt-4">Record for this song</Link>
+            <TakeList takes={takes ?? []} />
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Link to={`/recording/${song.id}`} className="btn">Record in layers</Link>
+              <Link to={`/recording?song=${song.id}`} className="btn">Record a single take</Link>
+            </div>
           </section>
         </div>
         <div className="grid gap-8 md:grid-cols-2 xl:grid-cols-1">

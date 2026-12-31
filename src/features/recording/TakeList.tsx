@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ConfirmDialog, Dialog } from '../../components/Dialog'
 import { download } from '../../components/download'
 import { formatDate, formatTime, songTitle } from '../../components/format'
@@ -10,10 +10,10 @@ import { TAKE_KINDS, type Take, type TakeKind } from '../../data/types'
 import { fileName } from '../../words/export'
 import { useTakePlayer } from './useTakePlayer'
 
-export function TakeList({ takes, showSong }: { takes: Take[]; showSong?: boolean }) {
+export function TakeList({ takes, showSong, action }: { takes: Take[]; showSong?: boolean; action?: (take: Take) => ReactNode }) {
   return (
-    <ul className="space-y-3">
-      {takes.map((t) => <TakeRow key={t.id} take={t} showSong={showSong} />)}
+    <ul className="mt-4 space-y-3">
+      {takes.map((t) => <TakeRow key={t.id} take={t} showSong={showSong} action={action?.(t)} />)}
     </ul>
   )
 }
@@ -21,7 +21,7 @@ export function TakeList({ takes, showSong }: { takes: Take[]; showSong?: boolea
 export const exportTake = (take: Take) =>
   attempt('Making the WAV file', async () => download(await takeToWav(take), 'audio/wav', `${fileName(take.name)}.wav`))
 
-function TakeRow({ take, showSong }: { take: Take; showSong?: boolean }) {
+function TakeRow({ take, showSong, action }: { take: Take; showSong?: boolean; action?: ReactNode }) {
   const player = useTakePlayer(take)
   const songs = useSongs()
   const [editing, setEditing] = useState(false)
@@ -48,6 +48,7 @@ function TakeRow({ take, showSong }: { take: Take; showSong?: boolean }) {
           </p>
         </div>
         <div className="flex flex-wrap">
+          {action}
           <button type="button" className="btn btn-quiet" aria-pressed={take.favorite} aria-label={`Favorite ${take.name}`} onClick={() => save({ favorite: !take.favorite })}>
             {take.favorite ? 'Favorite ★' : 'Favorite'}
           </button>

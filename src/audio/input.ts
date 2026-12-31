@@ -33,6 +33,8 @@ export class MicInput {
   readonly stillProcessing: string[]
   readonly label: string
   readonly deviceId: string
+  /** The browser's own guess at how long sound takes to get in, in seconds. */
+  readonly reportedLatency: number
   readonly context: AudioContext
   listeners: MicListeners = {}
   onLost: (() => void) | null = null
@@ -48,6 +50,7 @@ export class MicInput {
     const settings = track.getSettings()
     this.label = track.label || 'Microphone'
     this.deviceId = settings.deviceId ?? 'default'
+    this.reportedLatency = (settings as { latency?: number }).latency ?? 0.01
     this.stillProcessing = [
       settings.echoCancellation && 'echo cancellation',
       settings.noiseSuppression && 'noise suppression',
@@ -139,6 +142,12 @@ export class MicInput {
     this.node.port.onmessage = null
     this.stream.getTracks().forEach((t) => t.stop())
   }
+}
+
+/** The name of whatever the sound comes out of, as far as the browser will say. */
+export async function outputName(): Promise<string> {
+  const outs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audiooutput')
+  return (outs.find((d) => d.deviceId === 'default') ?? outs[0])?.label || 'Speakers or headphones'
 }
 
 export async function listMicrophones(): Promise<{ id: string; label: string }[]> {

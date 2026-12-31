@@ -12,6 +12,8 @@ export class Recording {
   private readonly mic: MicInput
   private readonly writer: TakeWriter
   private gaps = false
+  /** Which frame of the audio clock should come next. Unknown at first and after a pause. */
+  private nextFrame: number | null = null
   private release: () => void = () => {}
   private wakeLock: WakeLockSentinel | null = null
   private ending: Promise<string | null> | null = null
@@ -25,23 +27,42 @@ export class Recording {
     this.writer = new TakeWriter(takeId, this.sampleRate)
   }
 
-  static async begin(mic: MicInput, info: Omit<NewTake, 'sampleRate' | 'device'>, atFrame?: number): Promise<Recording> {
+  static async begin(mic: MicInput, info: Omit<NewTake, 'sampleRate' | 'device'>, cue?: () => Promise<number>): Promise<Recording> {
     const takeId = await beginTake({ ...info, sampleRate: mic.context.sampleRate, device: mic.label })
     const r = new Recording(mic, takeId)
     // Held until the take is finished, so other tabs know it isn't an abandoned one.
     void navigator.locks?.request(lockName(takeId), () => new Promise<void>((done) => { r.release = done }))
     mic.listeners = {
-      onBlock: ({ samples }) => r.writer.add(samples),
+      onBlock: ({ samples, frame }) => {
+        r.fillTo(frame)
+        r.writer.add(samples)
+        r.nextFrame = frame + samples.length
+      },
       onGap: () => { if (!r.paused) r.gaps = true },
     }
     mic.onLost = () => void r.cut('mic-lost')
     r.writer.onError = () => void r.cut('storage-full')
-    mic.start(atFrame)
+    try {
+      const atFrame = await cue?.()
+      r.nextFrame = atFrame ?? null
+      mic.start(atFrame)
+    } catch (error) {
+      await r.finish()
+      throw error
+    }
     void navigator.wakeLock?.request('screen').then((w) => {
       if (r.ending) void w.release()
       else r.wakeLock = w
     }, () => {})
     return r
+  }
+
+  /** If sound went missing, silence takes its place, so everything after it stays in time. */
+  private fillTo(frame: number) {
+    const missing = this.nextFrame === null ? 0 : frame - this.nextFrame
+    if (missing <= 0) return
+    if (missing > this.sampleRate / 1000) this.gaps = true
+    this.writer.add(new Float32Array(Math.min(missing, this.sampleRate * 10)))
   }
 
   get seconds() {
@@ -57,6 +78,7 @@ export class Recording {
   }
   resume() {
     this.paused = false
+    this.nextFrame = null
     this.mic.resume()
   }
 

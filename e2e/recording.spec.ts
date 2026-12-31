@@ -106,7 +106,7 @@ test.describe('with a microphone', () => {
     await page.goto('/')
     await page.getByRole('button', { name: 'Start Creating' }).click()
     await page.getByLabel('Song title').fill('With a take')
-    await page.getByRole('link', { name: 'Record for this song' }).click()
+    await page.getByRole('link', { name: 'Record a single take' }).click()
     await micOn(page)
     await page.getByLabel('Name (optional)').fill('First pass')
     await record(page).click()
